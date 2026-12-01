@@ -160,8 +160,19 @@
     replenishFields.hidden = !replenishCheck.checked;
   });
 
-  document.getElementById('cancelPcEditBtn')?.addEventListener('click', () => editModal?.classList.remove('open'));
-  document.getElementById('cancelPcReturnBtn')?.addEventListener('click', () => returnModal?.classList.remove('open'));
+  const closeModals = () => {
+    editModal?.classList.remove('open');
+    returnModal?.classList.remove('open');
+  };
+  document.getElementById('cancelPcEditBtn')?.addEventListener('click', closeModals);
+  document.getElementById('cancelPcReturnBtn')?.addEventListener('click', closeModals);
+  editModal?.addEventListener('click', event => { if (event.target === editModal) closeModals(); });
+  returnModal?.addEventListener('click', event => { if (event.target === returnModal) closeModals(); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && (editModal?.classList.contains('open') || returnModal?.classList.contains('open'))) {
+      closeModals();
+    }
+  });
 
   editForm?.addEventListener('submit', async event => {
     event.preventDefault();
@@ -209,8 +220,6 @@
   statusFilter?.addEventListener('change', renderTable);
 
   window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      loadRequests().catch(error => gsdToast(error.message, true));
-    }, 150);
+    loadRequests().catch(error => gsdToast(error.message, true));
   });
 })();
