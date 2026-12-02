@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -724,18 +725,22 @@
       .table-layout {
         flex-direction: column;
       }
+
       .actions-column-card {
         width: 100%;
       }
+
       .action-row-cell {
         justify-content: flex-start;
         height: auto;
         padding: 8px 14px;
       }
+
       .actions-header {
         justify-content: flex-start;
         padding: 8px 14px;
       }
+
       .sidebar {
         width: 190px;
       }
@@ -743,6 +748,7 @@
   </style>
   <link rel="stylesheet" href="css/nia-theme.css" />
 </head>
+
 <body data-page="inventory">
 
   <!-- TOP BAR -->
@@ -763,7 +769,9 @@
         <li class="nav-item active">
           <a href="inventory.html">
             <svg class="nav-icon" viewBox="0 0 24 24">
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+              </path>
               <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
               <line x1="12" y1="22.08" x2="12" y2="12"></line>
             </svg>
@@ -832,7 +840,9 @@
           <a href="settings.html">
             <svg class="nav-icon" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+              </path>
             </svg>
             <span>Settings</span>
           </a>
@@ -865,24 +875,29 @@
 
       <!-- PRINT HEADER (Shown only when printing) -->
       <div class="print-report-header" id="printReportHeader">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:3px solid #1e4b7a;padding-bottom:10px;margin-bottom:12px;">
-          <img src="images/nia-otp-combined.jpg"
-               alt="Office of the President and NIA logos"
-               style="height:80px;width:auto;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;" />
+        <div
+          style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:3px solid #1e4b7a;padding-bottom:10px;margin-bottom:12px;">
+          <img src="images/nia-otp-combined.jpg" alt="Office of the President and NIA logos"
+            style="height:80px;width:auto;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;" />
           <div style="flex:1;text-align:center;padding:0 8px;">
             <div style="font-size:10px;color:#1f2937;line-height:1.3;">Republic of the Philippines</div>
             <div style="font-size:10px;color:#1f2937;line-height:1.3;">OFFICE OF THE PRESIDENT</div>
-            <div class="nia-trajan" style="font-size:13px;font-weight:800;color:#111827;text-transform:uppercase;letter-spacing:.3px;margin-top:2px;">NATIONAL IRRIGATION ADMINISTRATION</div>
-            <div class="nia-trajan" style="font-size:10px;font-weight:700;color:#1f2937;text-transform:uppercase;">CENTRAL OFFICE</div>
+            <div class="nia-trajan"
+              style="font-size:13px;font-weight:800;color:#111827;text-transform:uppercase;letter-spacing:.3px;margin-top:2px;">
+              NATIONAL IRRIGATION ADMINISTRATION</div>
+            <div class="nia-trajan" style="font-size:10px;font-weight:700;color:#1f2937;text-transform:uppercase;">
+              CENTRAL OFFICE</div>
             <div style="font-size:10px;font-weight:700;color:#1f2937;text-transform:uppercase;">GENERAL SERVICE</div>
-            <div style="font-size:10px;font-weight:600;color:#1f2937;text-transform:uppercase;">ADMINISTRATIVE DEPARTMENT</div>
-            <div style="font-size:9px;color:#374151;margin-top:1px;">National Center, Edsa, Diliman, Quezon City, 1100</div>
+            <div style="font-size:10px;font-weight:600;color:#1f2937;text-transform:uppercase;">ADMINISTRATIVE
+              DEPARTMENT</div>
+            <div style="font-size:9px;color:#374151;margin-top:1px;">National Center, Edsa, Diliman, Quezon City, 1100
+            </div>
           </div>
-          <img src="images/bagong-pilipinas.png"
-               alt="Bagong Pilipinas"
-               style="height:72px;width:auto;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;" />
+          <img src="images/bagong-pilipinas.png" alt="Bagong Pilipinas"
+            style="height:72px;width:auto;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;" />
         </div>
-        <div class="print-report-title" style="font-size:20px;font-weight:900;letter-spacing:.6px;margin-bottom:2px;">INVENTORY REPORT</div>
+        <div class="print-report-title" style="font-size:20px;font-weight:900;letter-spacing:.6px;margin-bottom:2px;">
+          INVENTORY REPORT</div>
         <div class="print-report-subtitle" id="printReportSubtitle">ALL CATEGORIES &bull; ALL MONTHS</div>
       </div>
 
@@ -902,7 +917,9 @@
             </div>
             <div class="kpi-icon-box green">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                </path>
                 <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
                 <line x1="12" y1="22.08" x2="12" y2="12"></line>
               </svg>
@@ -917,7 +934,8 @@
             </div>
             <div class="kpi-icon-box red">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
+                </path>
                 <line x1="12" y1="9" x2="12" y2="13"></line>
                 <line x1="12" y1="17" x2="12.01" y2="17"></line>
               </svg>
@@ -934,13 +952,8 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input
-              type="text"
-              id="searchInput"
-              class="filter-input"
-              placeholder="Search product or ID..."
-              autocomplete="off"
-            />
+            <input type="text" id="searchInput" class="filter-input" placeholder="Search product or ID..."
+              autocomplete="off" />
           </div>
 
           <select id="monthFilter" class="filter-select">
@@ -993,7 +1006,11 @@
             <tbody id="inventoryTableBody">
               <!-- Populated dynamically -->
             </tbody>
-            <tfoot class="print-footer-spacer"><tr><td colspan="8"></td></tr></tfoot>
+            <tfoot class="print-footer-spacer">
+              <tr>
+                <td colspan="8"></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
@@ -1041,17 +1058,20 @@
 
   <!-- PRINT-ONLY FOOTER WITH WAVE -->
   <div class="print-wave-footer" style="display:none;">
-    <img src="images/nia-footer-wave.png"
-         alt=""
-         style="width:100%;height:auto;display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact;" />
-    <div style="position:absolute;left:12mm;bottom:6.5mm;z-index:2;max-width:62%;font-size:8.5pt;color:#111827;line-height:1.4;text-shadow:0 0 4px rgba(255,255,255,0.95);">
+    <img src="images/nia-footer-wave.png" alt=""
+      style="width:100%;height:auto;display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact;" />
+    <div
+      style="position:absolute;left:12mm;bottom:6.5mm;z-index:2;max-width:62%;font-size:8.5pt;color:#111827;line-height:1.4;text-shadow:0 0 4px rgba(255,255,255,0.95);">
       <div style="font-weight:700;">National Government Center, EDSA, Diliman, Quezon City, 1100 Philippines</div>
       <div>Trunk line Numbers: (02) 8 929 6071 to 78 &bull; Telefax Number: (02) 8 928 9343</div>
-      <div>Email: <span style="color:#1d4ed8;text-decoration:underline;">contact-us@nia.gov.ph</span> &bull; Website: <span style="color:#1d4ed8;text-decoration:underline;">www.nia.gov.ph</span> &bull; TIN: 000916415</div>
+      <div>Email: <span style="color:#1d4ed8;text-decoration:underline;">contact-us@nia.gov.ph</span> &bull; Website:
+        <span style="color:#1d4ed8;text-decoration:underline;">www.nia.gov.ph</span> &bull; TIN: 000916415
+      </div>
     </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="jscript/app.js" defer></script>
 </body>
+
 </html>

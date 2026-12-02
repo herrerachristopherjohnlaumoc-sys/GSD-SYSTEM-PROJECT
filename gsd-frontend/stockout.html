@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -370,6 +371,7 @@
       .main-content {
         grid-template-columns: 1fr;
       }
+
       .sidebar {
         width: 190px;
       }
@@ -377,6 +379,7 @@
   </style>
   <link rel="stylesheet" href="css/nia-theme.css" />
 </head>
+
 <body data-page="stockout">
 
   <!-- TOP BAR -->
@@ -397,7 +400,9 @@
         <li class="nav-item">
           <a href="inventory.html">
             <svg class="nav-icon" viewBox="0 0 24 24">
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+              </path>
               <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
               <line x1="12" y1="22.08" x2="12" y2="12"></line>
             </svg>
@@ -466,7 +471,9 @@
           <a href="settings.html">
             <svg class="nav-icon" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+              </path>
             </svg>
             <span>Settings</span>
           </a>
@@ -519,14 +526,8 @@
             <div class="label-row">
               <label class="form-label" for="srfReferenceInput">SRF REFERENCE NUMBER</label>
             </div>
-            <input
-              type="text"
-              id="srfReferenceInput"
-              class="pill-input"
-              list="srfReferenceSuggestions"
-              placeholder="e.g. SRF # 817"
-              required
-            />
+            <input type="text" id="srfReferenceInput" class="pill-input" list="srfReferenceSuggestions"
+              placeholder="e.g. SRF # 817" required />
             <datalist id="srfReferenceSuggestions"></datalist>
           </div>
 
@@ -535,14 +536,8 @@
               <label class="form-label" for="productDeductInput">PRODUCT TO DEDUCT</label>
               <span class="stock-hint" id="availableStockHint"></span>
             </div>
-            <input
-              type="text"
-              id="productDeductInput"
-              class="pill-input"
-              list="inventoryProductList"
-              placeholder="Search inventory..."
-              required
-            />
+            <input type="text" id="productDeductInput" class="pill-input" list="inventoryProductList"
+              placeholder="Search inventory..." required />
             <datalist id="inventoryProductList"></datalist>
           </div>
 
@@ -550,14 +545,8 @@
             <div class="label-row">
               <label class="form-label" for="officeInput">REQUESTING OFFICE / DEPARTMENT</label>
             </div>
-            <input
-              type="text"
-              id="officeInput"
-              class="pill-input"
-              list="officeSuggestions"
-              placeholder="e.g. OCBS"
-              required
-            />
+            <input type="text" id="officeInput" class="pill-input" list="officeSuggestions" placeholder="e.g. OCBS"
+              required />
             <datalist id="officeSuggestions">
               <option value="OCBS"></option>
               <option value="GSD"></option>
@@ -572,14 +561,8 @@
             <div class="label-row">
               <label class="form-label" for="unitInput">UNIT</label>
             </div>
-            <input
-              type="text"
-              id="unitInput"
-              class="pill-input"
-              list="unitSuggestions"
-              placeholder="e.g. ROLLS, PCS, BAGS"
-              required
-            />
+            <input type="text" id="unitInput" class="pill-input" list="unitSuggestions"
+              placeholder="e.g. ROLLS, PCS, BAGS" required />
             <datalist id="unitSuggestions">
               <option value="ROLLS"></option>
               <option value="PCS"></option>
@@ -595,43 +578,24 @@
             <div class="label-row">
               <label class="form-label" for="quantityDeductInput">QUANTITY TO DEDUCT</label>
             </div>
-            <input
-              type="number"
-              id="quantityDeductInput"
-              class="pill-input"
-              min="1"
-              step="1"
-              placeholder="Enter quantity"
-              required
-            />
+            <input type="number" id="quantityDeductInput" class="pill-input" min="1" step="1"
+              placeholder="Enter quantity" required />
           </div>
 
           <div class="form-group">
             <div class="label-row">
               <label class="form-label" for="unitCostInput">UNIT COST (PER PIECE)</label>
             </div>
-            <input
-              type="number"
-              id="unitCostInput"
-              class="pill-input"
-              min="0"
-              step="0.01"
-              placeholder="Enter unit cost"
-              required
-            />
+            <input type="number" id="unitCostInput" class="pill-input" min="0" step="0.01" placeholder="Enter unit cost"
+              required />
           </div>
 
           <div class="form-group">
             <div class="label-row">
               <label class="form-label" for="totalBalanceValueInput">TOTAL BALANCE VALUE</label>
             </div>
-            <input
-              type="text"
-              id="totalBalanceValueInput"
-              class="pill-input"
-              placeholder="Auto-calculated total value"
-              readonly
-            />
+            <input type="text" id="totalBalanceValueInput" class="pill-input" placeholder="Auto-calculated total value"
+              readonly />
           </div>
 
           <div class="form-actions">
@@ -666,4 +630,5 @@
   <div id="toast" class="toast"></div>
   <script src="jscript/app.js" defer></script>
 </body>
+
 </html>

@@ -1,18 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Petty Cash Voucher — General Service</title>
   <link rel="stylesheet" href="css/request.css" />
 </head>
+
 <body>
   <header class="req-topbar">
     <div class="req-brand">
       <div class="req-brand-badge" aria-hidden="true">GSD</div>
       <div>
         <div class="req-brand-title">General Service</div>
-        <div class="req-brand-sub"><span class="nia-trajan">National Irrigation Administration</span> &bull; <span class="nia-trajan">Central Office</span></div>
+        <div class="req-brand-sub"><span class="nia-trajan">National Irrigation Administration</span> &bull; <span
+            class="nia-trajan">Central Office</span></div>
       </div>
     </div>
   </header>
@@ -64,17 +67,20 @@
 
         <div class="req-field">
           <label for="reqSupplier">Supplier / Store <span aria-hidden="true">*</span></label>
-          <input type="text" id="reqSupplier" placeholder="e.g. Ace Hardware / National Book Store" required maxlength="150" />
+          <input type="text" id="reqSupplier" placeholder="e.g. Ace Hardware / National Book Store" required
+            maxlength="150" />
         </div>
 
         <div class="req-grid-2">
           <div class="req-field">
             <label for="reqPurpose">Purpose <span aria-hidden="true">*</span></label>
-            <textarea id="reqPurpose" rows="2" placeholder="Briefly describe the purpose of this purchase/request..." required maxlength="500"></textarea>
+            <textarea id="reqPurpose" rows="2" placeholder="Briefly describe the purpose of this purchase/request..."
+              required maxlength="500"></textarea>
           </div>
 
           <div class="req-field">
-            <label for="reqSalesInvoice">Sales Invoice # <span id="reqSalesInvoiceStar" aria-hidden="true" hidden>*</span></label>
+            <label for="reqSalesInvoice">Sales Invoice # <span id="reqSalesInvoiceStar" aria-hidden="true"
+                hidden>*</span></label>
             <input type="text" id="reqSalesInvoice" placeholder="e.g. SI-2026-00412" maxlength="100" />
           </div>
         </div>
@@ -118,7 +124,8 @@
     <!-- CONFIRMATION CARD -->
     <section class="req-card req-success-card" id="requestSuccessCard" hidden>
       <div class="req-success-icon" aria-hidden="true">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round" stroke-linejoin="round">
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
       </div>
@@ -140,4 +147,5 @@
 
   <script src="js/request.js" defer></script>
 </body>
+
 </html>

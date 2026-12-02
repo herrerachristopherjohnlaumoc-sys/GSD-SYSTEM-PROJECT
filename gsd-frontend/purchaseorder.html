@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -347,6 +348,7 @@
       .main-content {
         grid-template-columns: 1fr;
       }
+
       .sidebar {
         width: 190px;
       }
@@ -354,6 +356,7 @@
   </style>
   <link rel="stylesheet" href="css/nia-theme.css" />
 </head>
+
 <body data-page="purchaseorder">
 
   <!-- TOP BAR -->
@@ -374,7 +377,9 @@
         <li class="nav-item">
           <a href="inventory.html">
             <svg class="nav-icon" viewBox="0 0 24 24">
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <path
+                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+              </path>
               <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
               <line x1="12" y1="22.08" x2="12" y2="12"></line>
             </svg>
@@ -443,7 +448,9 @@
           <a href="settings.html">
             <svg class="nav-icon" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              <path
+                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
+              </path>
             </svg>
             <span>Settings</span>
           </a>
@@ -495,40 +502,22 @@
 
           <div class="form-group">
             <label class="form-label" for="referenceInput">REFERENCE</label>
-            <input
-              type="text"
-              id="referenceInput"
-              class="pill-input"
-              list="referenceSuggestions"
-              placeholder="Enter reference number or PO code..."
-              required
-            />
+            <input type="text" id="referenceInput" class="pill-input" list="referenceSuggestions"
+              placeholder="Enter reference number or PO code..." required />
             <datalist id="referenceSuggestions"></datalist>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="productNameInput">PRODUCT NAME (SEARCH OR NEW)</label>
-            <input
-              type="text"
-              id="productNameInput"
-              class="pill-input"
-              list="productSuggestions"
-              placeholder="Type to search or add new..."
-              required
-            />
+            <input type="text" id="productNameInput" class="pill-input" list="productSuggestions"
+              placeholder="Type to search or add new..." required />
             <datalist id="productSuggestions"></datalist>
           </div>
 
           <div class="form-group">
             <label class="form-label" for="categoryInput">CATEGORY</label>
-            <input
-              type="text"
-              id="categoryInput"
-              class="pill-input"
-              list="categorySuggestions"
-              placeholder="Select or type new category"
-              required
-            />
+            <input type="text" id="categoryInput" class="pill-input" list="categorySuggestions"
+              placeholder="Select or type new category" required />
             <datalist id="categorySuggestions">
               <option value="Construction Materials"></option>
               <option value="Electrical Supplies"></option>
@@ -541,14 +530,8 @@
 
           <div class="form-group">
             <label class="form-label" for="unitInput">UNIT</label>
-            <input
-              type="text"
-              id="unitInput"
-              class="pill-input"
-              list="unitSuggestions"
-              placeholder="Select or type a new unit"
-              required
-            />
+            <input type="text" id="unitInput" class="pill-input" list="unitSuggestions"
+              placeholder="Select or type a new unit" required />
             <datalist id="unitSuggestions">
               <option value="PCS"></option>
               <option value="BOX"></option>
@@ -562,39 +545,20 @@
 
           <div class="form-group">
             <label class="form-label" for="quantityInput">QUANTITY TO ADD</label>
-            <input
-              type="number"
-              id="quantityInput"
-              class="pill-input"
-              min="1"
-              step="1"
-              placeholder="Enter quantity"
-              required
-            />
+            <input type="number" id="quantityInput" class="pill-input" min="1" step="1" placeholder="Enter quantity"
+              required />
           </div>
 
           <div class="form-group">
             <label class="form-label" for="unitCostInput">UNIT COST</label>
-            <input
-              type="number"
-              id="unitCostInput"
-              class="pill-input"
-              min="0"
-              step="0.01"
-              placeholder="Enter unit cost per piece"
-              required
-            />
+            <input type="number" id="unitCostInput" class="pill-input" min="0" step="0.01"
+              placeholder="Enter unit cost per piece" required />
           </div>
 
           <div class="form-group">
             <label class="form-label" for="totalCostInput">TOTAL COST</label>
-            <input
-              type="text"
-              id="totalCostInput"
-              class="pill-input"
-              placeholder="Enter unit cost to calculate the total cost in quantity"
-              readonly
-            />
+            <input type="text" id="totalCostInput" class="pill-input"
+              placeholder="Enter unit cost to calculate the total cost in quantity" readonly />
           </div>
 
           <div class="form-actions">
@@ -629,4 +593,5 @@
   <div id="toast" class="toast"></div>
   <script src="jscript/app.js" defer></script>
 </body>
+
 </html>
