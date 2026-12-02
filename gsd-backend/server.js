@@ -75,6 +75,10 @@ async function sessionUser(req) {
 const requireUser = route(async (req, res, next) => {
   const found = await sessionUser(req);
   if (!found) return res.status(401).json({ error: 'Please sign in to continue.' });
+  const allowedWithTempPassword = ['/api/auth/change-password', '/api/auth/logout', '/api/auth/me'];
+  if (found.user.must_change_password && !allowedWithTempPassword.includes(req.originalUrl.split('?')[0])) {
+    return res.status(403).json({ error: 'Please change your temporary password before continuing.' });
+  }
   req.user = found.user;
   req.sessionId = found.sessionId;
   next();
@@ -98,6 +102,11 @@ function validateText(value, label, maxLength = 180) {
   return text;
 }
 
+function normalizeText(value, label, maxLength = 180) {
+  const collapsed = String(value ?? '').trim().replace(/\s+/g, ' ');
+  return validateText(collapsed, label, maxLength);
+}
+
 function validatePassword(value, message = 'Password must be between 10 and 200 characters.') {
   if (typeof value !== 'string' || !value.trim() || value.length < 10 || value.length > 200) {
     throw badRequest(message);
@@ -119,8 +128,12 @@ function pruneLoginAttempts(now) {
 }
 
 function dateValue(value) {
-  const date = value ? String(value) : new Date().toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
+  const date = value ? String(value).trim() : new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw badRequest('Enter a valid transaction date.');
+  }
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
     throw badRequest('Enter a valid transaction date.');
   }
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -129,6 +142,16 @@ function dateValue(value) {
 }
 
 const escapeRegex = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+async function findInventoryItemByName(rawName, session) {
+  const normalized = String(rawName ?? '').trim().replace(/\s+/g, ' ');
+  if (!normalized) return null;
+  const opts = session ? { session } : undefined;
+  const exact = await col.items.findOne({ name_key: normalized.toLowerCase() }, opts);
+  if (exact) return exact;
+  const pattern = `^\\s*${normalized.split(/\s+/).map(escapeRegex).join('\\s+')}\\s*$`;
+  return col.items.findOne({ name_key: { $regex: pattern, $options: 'i' } }, opts);
+}
 
 // Only known return-slip fields are stored, as bounded strings.
 function cleanDetails(details) {
@@ -284,14 +307,14 @@ app.patch('/api/inventory/:id', requireUser, route(async (req, res) => {
   const existing = await col.items.findOne({ id });
   if (!existing) return res.status(404).json({ error: 'Inventory item not found.' });
   const body = req.body || {};
-  const name = body.name !== undefined ? validateText(body.name, 'Product name') : existing.name;
+  const name = body.name !== undefined ? normalizeText(body.name, 'Product name') : existing.name;
   const category = body.category !== undefined ? validateText(body.category, 'Category', 120) : existing.category;
-  const unit = body.unit !== undefined ? validateText(body.unit, 'Unit', 60) : existing.unit;
+  const unit = body.unit !== undefined ? validateText(body.unit, 'Unit', 60).toUpperCase() : existing.unit;
   let reorderPoint = existing.reorder_point;
   let customReorderPoint = Boolean(existing.custom_reorder_point);
   if (body.reorder_point !== undefined && body.reorder_point !== '') {
     reorderPoint = Number(body.reorder_point);
-    if (!Number.isFinite(reorderPoint) || reorderPoint < 0) throw badRequest('Low stock threshold cannot be negative.');
+    if (!Number.isInteger(reorderPoint) || reorderPoint < 0) throw badRequest('Low stock threshold must be a whole number (0 or greater).');
     customReorderPoint = true;
   }
   const nameKey = name.toLowerCase();
@@ -338,7 +361,7 @@ app.post('/api/transactions', requireUser, route(async (req, res) => {
   const { type } = body;
   if (!['PO', 'SRF', 'RETURN'].includes(type)) throw badRequest('Choose a valid movement type.');
   const reference = validateText(body.reference, 'Reference', 100);
-  const itemName = validateText(body.itemName, 'Item name');
+  const itemName = normalizeText(body.itemName, 'Item name');
   const quantity = Number(body.quantity);
   if (!Number.isFinite(quantity) || quantity <= 0) throw badRequest('Quantity must be greater than zero.');
   const occurredOn = dateValue(body.date);
@@ -349,7 +372,7 @@ app.post('/api/transactions', requireUser, route(async (req, res) => {
   const notes = String(body.notes || '').trim().slice(0, 1000);
 
   const result = await withTransaction(async session => {
-    let item = await col.items.findOne({ name_key: itemName.toLowerCase() }, { session });
+    let item = await findInventoryItemByName(itemName, session);
     if (!item && type !== 'PO') throw badRequest('This item is not in inventory yet.');
     if (!item) {
       const defaultReorderPoint = await getDefaultReorderPoint(session);
@@ -412,7 +435,7 @@ app.post('/api/return-slips', requireUser, route(async (req, res) => {
   }
 
   const normalizedItems = rawItems.map((entry, idx) => {
-    const itemName = validateText(entry?.itemName, `Item #${idx + 1} name`);
+    const itemName = normalizeText(entry?.itemName, `Item #${idx + 1} name`);
     const quantity = Number(entry?.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) {
       throw badRequest(`Item #${idx + 1} quantity must be greater than zero.`);
@@ -425,6 +448,14 @@ app.post('/api/return-slips', requireUser, route(async (req, res) => {
   });
 
   const created = await withTransaction(async session => {
+    const duplicateRef = await col.transactions.findOne(
+      { type: 'RETURN', reference_key: reference.toLowerCase() },
+      { session, projection: { _id: 1 } }
+    );
+    if (duplicateRef) {
+      throw badRequest(`Return slip reference "${reference}" already exists.`);
+    }
+
     const srfExists = await col.transactions.findOne(
       { type: 'SRF', reference_key: originalSrf.toLowerCase() },
       { session, projection: { _id: 1 } }
@@ -437,7 +468,7 @@ app.post('/api/return-slips', requireUser, route(async (req, res) => {
     const results = [];
 
     for (const entry of normalizedItems) {
-      const item = await col.items.findOne({ name_key: entry.itemName.toLowerCase() }, { session });
+      const item = await findInventoryItemByName(entry.itemName, session);
       if (!item) throw badRequest(`"${entry.itemName}" is not in inventory yet.`);
 
       const issues = await col.transactions.find(
@@ -445,27 +476,29 @@ app.post('/api/return-slips', requireUser, route(async (req, res) => {
         { session }
       ).toArray();
 
-      if (issues.length) {
-        const earliestIssueDate = issues.reduce(
-          (earliest, row) => (!earliest || row.occurred_on < earliest ? row.occurred_on : earliest),
-          ''
-        );
-        if (occurredOn < earliestIssueDate) {
-          throw badRequest(`Return date cannot be earlier than the original SRF date for "${item.name}".`);
-        }
-
-        const issued = issues.reduce((sum, row) => sum + Number(row.quantity), 0);
-        const returns = await col.transactions.find({ item_id: item.id, type: 'RETURN' }, { session }).toArray();
-        const alreadyReturned = returns
-          .filter(row => String(row.metadata?.originalSrf || '').toLowerCase() === originalSrf.toLowerCase())
-          .reduce((sum, row) => sum + Number(row.quantity), 0);
-        const pendingQty = pendingByItemId.get(item.id) || 0;
-        const remaining = issued - alreadyReturned - pendingQty;
-        if (entry.quantity > remaining) {
-          throw badRequest(`Return for "${item.name}" exceeds unused quantity on ${originalSrf}. Returnable: ${Math.max(0, remaining)} ${item.unit}.`);
-        }
-        pendingByItemId.set(item.id, pendingQty + entry.quantity);
+      if (!issues.length) {
+        throw badRequest(`"${item.name}" was not issued on ${originalSrf}.`);
       }
+
+      const earliestIssueDate = issues.reduce(
+        (earliest, row) => (!earliest || row.occurred_on < earliest ? row.occurred_on : earliest),
+        ''
+      );
+      if (occurredOn < earliestIssueDate) {
+        throw badRequest(`Return date cannot be earlier than the original SRF date for "${item.name}".`);
+      }
+
+      const issued = issues.reduce((sum, row) => sum + Number(row.quantity), 0);
+      const returns = await col.transactions.find({ item_id: item.id, type: 'RETURN' }, { session }).toArray();
+      const alreadyReturned = returns
+        .filter(row => String(row.metadata?.originalSrf || '').toLowerCase() === originalSrf.toLowerCase())
+        .reduce((sum, row) => sum + Number(row.quantity), 0);
+      const pendingQty = pendingByItemId.get(item.id) || 0;
+      const remaining = issued - alreadyReturned - pendingQty;
+      if (entry.quantity > remaining) {
+        throw badRequest(`Return for "${item.name}" exceeds unused quantity on ${originalSrf}. Returnable: ${Math.max(0, remaining)} ${item.unit}.`);
+      }
+      pendingByItemId.set(item.id, pendingQty + entry.quantity);
 
       await col.items.updateOne({ id: item.id }, { $inc: { quantity: entry.quantity } }, { session });
       const transactionId = await nextId('transactions', session);
@@ -504,7 +537,14 @@ app.delete('/api/return-slips/:reference', requireUser, route(async (req, res) =
 
   await withTransaction(async session => {
     for (const txn of rows) {
-      await col.items.updateOne({ id: txn.item_id }, { $inc: { quantity: -txn.quantity } }, { session });
+      const reversed = await col.items.updateOne(
+        { id: txn.item_id, quantity: { $gte: txn.quantity } },
+        { $inc: { quantity: -txn.quantity } },
+        { session }
+      );
+      if (!reversed.modifiedCount) {
+        throw badRequest('Cannot delete return slip because some of the returned stock has already been issued out.');
+      }
     }
     await col.transactions.deleteMany({ type: 'RETURN', reference_key: reference.toLowerCase() }, { session });
   });
@@ -516,9 +556,16 @@ app.delete('/api/transactions/:id', requireUser, route(async (req, res) => {
   const txn = await col.transactions.findOne({ id }, noId);
   if (!txn) return res.status(404).json({ error: 'Transaction not found.' });
   await withTransaction(async session => {
-    // RETURN transactions added stock back; reversing one removes that quantity again.
+    // RETURN transactions added stock back; reversing one removes that quantity again without going negative.
     if (txn.type === 'RETURN') {
-      await col.items.updateOne({ id: txn.item_id }, { $inc: { quantity: -txn.quantity } }, { session });
+      const reversed = await col.items.updateOne(
+        { id: txn.item_id, quantity: { $gte: txn.quantity } },
+        { $inc: { quantity: -txn.quantity } },
+        { session }
+      );
+      if (!reversed.modifiedCount) {
+        throw badRequest('Cannot delete return transaction because some of the returned stock has already been issued out.');
+      }
     }
     await col.transactions.deleteOne({ id }, { session });
   });
@@ -553,6 +600,114 @@ app.get('/api/stock-card', requireUser, route(async (req, res) => {
     return { ...strip(row), actor_name: names.get(row.actor_id) || row.actor_name || null, balance, metadata: row.metadata || {} };
   });
   res.json({ item: strip(item), transactions, matches: items.map(({ id, name }) => ({ id, name })) });
+}));
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+app.get('/api/stock-card/history', requireUser, route(async (req, res) => {
+  const currentYear = new Date().getFullYear();
+  const requestedYear = /^\d{4}$/.test(String(req.query.year || '').trim())
+    ? Number(String(req.query.year).trim())
+    : currentYear;
+  const monthParam = String(req.query.month || '').trim();
+  const monthFilter = /^(0[1-9]|1[0-2])$/.test(monthParam) ? monthParam : '';
+  const itemQuery = String(req.query.item || '').trim();
+  const itemQueryLower = itemQuery.toLowerCase();
+  const includeEmptyMonths = req.query.includeEmpty === 'true' || Boolean(monthFilter);
+
+  const [allItems, allTxns] = await Promise.all([
+    col.items.find({}, noId).sort({ name_key: 1 }).toArray(),
+    col.transactions.find({}, noId).sort({ occurred_on: 1, id: 1 }).toArray()
+  ]);
+
+  const yearSet = new Set([currentYear, requestedYear]);
+  const txnsByItem = new Map();
+  for (const txn of allTxns) {
+    const y = Number(String(txn.occurred_on || '').slice(0, 4));
+    if (Number.isInteger(y) && y > 1900) yearSet.add(y);
+    if (!txnsByItem.has(txn.item_id)) txnsByItem.set(txn.item_id, []);
+    txnsByItem.get(txn.item_id).push(txn);
+  }
+
+  let matchedItems = allItems;
+  if (itemQuery && itemQueryLower !== 'all') {
+    const codeMatch = itemQuery.match(/^PROD0*(\d+)$/i);
+    if (codeMatch) {
+      matchedItems = allItems.filter(item => item.id === Number(codeMatch[1]));
+    } else {
+      matchedItems = allItems.filter(item =>
+        item.name_key.includes(itemQueryLower) ||
+        String(item.category || '').toLowerCase().includes(itemQueryLower)
+      );
+    }
+  }
+
+  const singleItemMode = Boolean(itemQuery && itemQueryLower !== 'all' && matchedItems.length <= 3);
+  const yearStart = `${requestedYear}-01-01`;
+  const yearPrefix = `${requestedYear}-`;
+  const rows = [];
+
+  for (const item of matchedItems) {
+    const txns = txnsByItem.get(item.id) || [];
+    let runningBalance = 0;
+    const byMonth = Array.from({ length: 12 }, () => ({ received: 0, issued: 0, count: 0 }));
+
+    for (const txn of txns) {
+      const dateStr = String(txn.occurred_on || '');
+      const delta = txn.type === 'SRF' ? -Number(txn.quantity || 0) : Number(txn.quantity || 0);
+      if (dateStr < yearStart) {
+        runningBalance += delta;
+      } else if (dateStr.startsWith(yearPrefix)) {
+        const mIdx = Number(dateStr.slice(5, 7)) - 1;
+        if (mIdx >= 0 && mIdx < 12) {
+          if (txn.type === 'SRF') byMonth[mIdx].issued += Number(txn.quantity || 0);
+          else byMonth[mIdx].received += Number(txn.quantity || 0);
+          byMonth[mIdx].count += 1;
+        }
+      }
+    }
+
+    for (let m = 0; m < 12; m += 1) {
+      const mm = String(m + 1).padStart(2, '0');
+      const bucket = byMonth[m];
+      const netQty = bucket.received - bucket.issued;
+      const openingQty = runningBalance;
+      runningBalance += netQty;
+      const shouldInclude = monthFilter
+        ? mm === monthFilter
+        : (includeEmptyMonths || singleItemMode || bucket.count > 0);
+      if (!shouldInclude) continue;
+
+      rows.push({
+        item_id: item.id,
+        stock_no: `PROD${String(item.id).padStart(4, '0')}`,
+        item_name: item.name,
+        category: item.category,
+        unit: item.unit,
+        year: requestedYear,
+        month: mm,
+        month_name: MONTH_NAMES[m],
+        month_key: `${requestedYear}-${mm}`,
+        opening_qty: openingQty,
+        received_qty: bucket.received,
+        issued_qty: bucket.issued,
+        quantity: netQty,
+        balance_qty: runningBalance,
+        transaction_count: bucket.count
+      });
+    }
+  }
+
+  const years = [...yearSet].sort((a, b) => b - a);
+  res.json({
+    year: requestedYear,
+    years,
+    items: allItems.map(item => ({ id: item.id, stock_no: `PROD${String(item.id).padStart(4, '0')}`, name: item.name, unit: item.unit })),
+    rows
+  });
 }));
 
 // ---------- Admin: users & reset requests ----------
@@ -690,7 +845,8 @@ app.use('/api/petty-cash', createPettyCashRouter({
   dateValue,
   parsePositiveId,
   badRequest,
-  getDefaultReorderPoint
+  getDefaultReorderPoint,
+  findInventoryItemByName
 }));
 
 app.get('/api/health', route(async (req, res) => {
@@ -713,7 +869,7 @@ app.use((error, req, res, next) => {
 // ---------- Pages ----------
 
 // Server-side page guard: logged-out users only see the login page, Staff never receive admin pages.
-const protectedPages = new Set(['inventory.html', 'purchaseorder.html', 'stockout.html', 'stockcard.html', 'returnslip.html', 'pettycash.html', 'settings.html', 'usermanagement.html']);
+const protectedPages = new Set(['inventory.html', 'purchaseorder.html', 'stockout.html', 'stockcard.html', 'returnslip.html', 'pettycash.html', 'history.html', 'settings.html', 'usermanagement.html']);
 const adminPages = new Set(['settings.html', 'usermanagement.html']);
 const pettyCashPages = new Set(['pettycash.html']);
 app.use(route(async (req, res, next) => {

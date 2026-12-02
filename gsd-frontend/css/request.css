@@ -1,3 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap');
+
+.nia-trajan {
+  font-family: 'Trajan Pro', 'TrajanPro-Bold', 'Cinzel', 'Times New Roman', serif;
+  letter-spacing: 0.04em;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -116,6 +123,7 @@ body {
 }
 
 .req-field input,
+.req-field select,
 .req-field textarea {
   width: 100%;
   padding: 10px 12px;
@@ -128,7 +136,27 @@ body {
   font-family: inherit;
 }
 
+.req-field input.req-readonly-no {
+  background: #edf5d5;
+  color: #103c2b;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  border-color: #b7d28f;
+}
+
+.req-note-banner {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #edf5d5;
+  border-left: 3px solid #9bc503;
+  color: #103c2b;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
 .req-field input:focus,
+.req-field select:focus,
 .req-field textarea:focus {
   border-color: #164b35;
   box-shadow: 0 0 0 3px rgba(155, 197, 3, 0.25);

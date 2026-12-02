@@ -1,4 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+.nia-trajan {
+  font-family: 'Trajan Pro', 'TrajanPro-Bold', 'Cinzel', 'Times New Roman', serif !important;
+  letter-spacing: 0.04em;
+}
 
 :root {
   --nia-forest: #164b35;
@@ -1868,6 +1873,27 @@ button:focus-visible {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+
+  .nia-trajan {
+    font-family: 'Trajan Pro', 'TrajanPro-Bold', 'Cinzel', 'Times New Roman', serif !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-footer-spacer {
+    display: table-footer-group !important;
+  }
+
+  .print-footer-spacer td {
+    border: none !important;
+    padding: 0 !important;
+    height: 30mm !important;
+    background: transparent !important;
+  }
+}
+
+.print-footer-spacer {
+  display: none;
 }
 [hidden] { display: none !important; }
 .product-link { color: var(--nia-forest-deep); font-weight: 600; text-decoration: none; }

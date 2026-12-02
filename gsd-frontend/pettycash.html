@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Petty Cash &amp; SRF — General Service Division</title>
+  <title>Petty Cash Voucher — General Service</title>
   <link rel="stylesheet" href="css/pettycash.css" />
   <link rel="stylesheet" href="css/nia-theme.css" />
 </head>
@@ -11,7 +11,7 @@
 
   <!-- TOP BAR -->
   <header class="topbar">
-    <div class="topbar-title">GENERAL SERVICE DIVISION</div>
+    <div class="topbar-title">GENERAL SERVICE</div>
     <div class="user-info">
       <div class="user-name" id="headerUserName">-</div>
       <div class="user-role" id="headerUserRole">-</div>
@@ -79,7 +79,16 @@
               <circle cx="12" cy="12" r="2"></circle>
               <path d="M6 12h.01M18 12h.01"></path>
             </svg>
-            <span>Petty Cash</span>
+            <span>Petty Cash Voucher</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="history.html">
+            <svg class="nav-icon" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15 14"></polyline>
+            </svg>
+            <span>Stockcard History</span>
           </a>
         </li>
         <li class="nav-item">
@@ -118,16 +127,17 @@
     <main class="main-content pc-main">
       <div class="pc-page-header">
         <div>
-          <h1 class="page-heading">Petty Cash &amp; SRF Requests</h1>
-          <p class="page-subtitle">Review employee QR submissions, confirm returned items, replenish stock, and print slips</p>
+          <h1 class="page-heading">Petty Cash Voucher</h1>
+          <p class="page-subtitle">Review QR submissions, edit voucher details, confirm returned items, replenish stock, and print vouchers</p>
         </div>
 
         <div class="pc-qr-box">
           <div class="pc-qr-meta">
-            <span>Employee Public Request Link (for QR Code)</span>
+            <span>Employee Public Form Link (for QR Code)</span>
             <code id="pcPublicLink">-</code>
           </div>
           <button type="button" class="pc-btn pc-btn-outline" id="copyPublicLinkBtn">Copy Link</button>
+          <button type="button" class="pc-btn pc-btn-outline" id="editFormConfigBtn">Edit Form</button>
           <a href="request.html" target="_blank" rel="noopener" class="pc-btn pc-btn-primary">Open Form</a>
         </div>
       </div>
@@ -135,7 +145,7 @@
       <section class="card pc-queue-card">
         <div class="pc-toolbar">
           <div class="pc-search-wrap">
-            <input type="text" id="pcSearchInput" class="pc-input" placeholder="Search request no., requestor, supplier, item..." autocomplete="off" />
+            <input type="text" id="pcSearchInput" class="pc-input" placeholder="Search request no., unit, requestor, supplier, sales invoice #..." autocomplete="off" />
           </div>
           <select id="pcStatusFilter" class="pc-select" aria-label="Filter by status">
             <option value="">All Statuses</option>
@@ -145,20 +155,20 @@
             <option value="Replenished">Replenished</option>
             <option value="Cancelled">Cancelled</option>
           </select>
-          <span class="pc-count-badge" id="pcCountBadge">0 requests</span>
+          <span class="pc-count-badge" id="pcCountBadge">0 vouchers</span>
         </div>
 
         <div class="pc-table-wrap">
           <table class="pc-table">
             <thead>
               <tr>
-                <th>Request No.</th>
                 <th>Date</th>
-                <th>Requestor</th>
-                <th>Supplier &amp; Purpose</th>
+                <th>Requestor &amp; Request No.</th>
+                <th>Supplier</th>
+                <th>Purpose &amp; Sales Invoice #</th>
                 <th>Items</th>
                 <th>Total</th>
-                <th>Paid</th>
+                <th>Payment Received</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -170,10 +180,115 @@
     </main>
   </div>
 
+  <!-- EDIT FULL VOUCHER DETAILS MODAL -->
+  <div class="modal-backdrop" id="pcEditDetailsModal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pcEditDetailsTitle">
+      <h3 class="modal-title" id="pcEditDetailsTitle">Edit Petty Cash Voucher</h3>
+      <form id="pcEditDetailsForm">
+        <input type="hidden" id="pcDetailsId" />
+        <div class="pc-modal-grid-2">
+          <div class="modal-field">
+            <label for="pcDetailsUnit">Unit</label>
+            <select id="pcDetailsUnit" required>
+              <option value="AFU">AFU</option>
+              <option value="CWU">CWU</option>
+              <option value="EMU">EMU</option>
+              <option value="EU">EU</option>
+              <option value="PABX">PABX</option>
+            </select>
+          </div>
+          <div class="modal-field">
+            <label for="pcDetailsDate">Date</label>
+            <input type="date" id="pcDetailsDate" required />
+          </div>
+        </div>
+        <div class="modal-field">
+          <label for="pcDetailsRequestor">Requestor</label>
+          <select id="pcDetailsRequestor" required>
+            <option value="SIR ERWIN LABOG">SIR ERWIN LABOG</option>
+            <option value="SIR MARK LESTER">SIR MARK LESTER</option>
+            <option value="SIR JUMAR MAJORENOS">SIR JUMAR MAJORENOS</option>
+            <option value="SIR ADORADO FUERTE">SIR ADORADO FUERTE</option>
+            <option value="SIR RAFEL JANDOC">SIR RAFEL JANDOC</option>
+          </select>
+        </div>
+        <div class="modal-field">
+          <label for="pcDetailsNo">Request No.</label>
+          <input type="text" id="pcDetailsNo" readonly style="background:#edf5d5;font-weight:700;" />
+        </div>
+        <div class="pc-modal-grid-2">
+          <div class="modal-field">
+            <label for="pcDetailsSupplier">Supplier / Store</label>
+            <input type="text" id="pcDetailsSupplier" maxlength="150" required />
+          </div>
+          <div class="modal-field">
+            <label for="pcDetailsSalesInvoice">Sales Invoice #</label>
+            <input type="text" id="pcDetailsSalesInvoice" maxlength="100" placeholder="Optional..." />
+          </div>
+        </div>
+        <div class="modal-field">
+          <label for="pcDetailsPurpose">Purpose</label>
+          <textarea id="pcDetailsPurpose" rows="2" maxlength="500" required></textarea>
+        </div>
+
+        <p class="pc-return-hint" id="pcDetailsItemsHint">Items (5 Fixed Slots — Blank optional slots are ignored)</p>
+        <div id="pcDetailsSlots" class="pc-edit-slots"></div>
+
+        <div class="pc-modal-grid-2">
+          <div class="modal-field">
+            <label for="pcDetailsPayment">Payment Received (&#8369;)</label>
+            <input type="number" id="pcDetailsPayment" min="0" step="0.01" required />
+          </div>
+          <div class="modal-field">
+            <label for="pcDetailsReturnedCash">Returned Cash (&#8369;)</label>
+            <input type="number" id="pcDetailsReturnedCash" min="0" step="0.01" required />
+          </div>
+        </div>
+        <div class="modal-field">
+          <label for="pcDetailsNotes">Internal Notes</label>
+          <input type="text" id="pcDetailsNotes" maxlength="500" placeholder="Optional remarks..." />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" id="cancelPcDetailsBtn">Cancel</button>
+          <button type="submit" class="btn-save">Save Voucher Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT PUBLIC FORM CONFIGURATION MODAL -->
+  <div class="modal-backdrop" id="pcFormConfigModal">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pcFormConfigTitle">
+      <h3 class="modal-title" id="pcFormConfigTitle">Edit Public Form Settings</h3>
+      <form id="pcFormConfigForm">
+        <div class="modal-field">
+          <label for="pcCfgTitle">Form Heading</label>
+          <input type="text" id="pcCfgTitle" maxlength="120" required />
+        </div>
+        <div class="modal-field">
+          <label for="pcCfgSubtitle">Form Instructions / Subtitle</label>
+          <textarea id="pcCfgSubtitle" rows="2" maxlength="300" required></textarea>
+        </div>
+        <div class="modal-field">
+          <label for="pcCfgNote">Reminder Note Banner (Optional)</label>
+          <textarea id="pcCfgNote" rows="2" maxlength="500" placeholder="Shown in a highlight box at the top of the public form..."></textarea>
+        </div>
+        <label class="pc-checkbox-row">
+          <input type="checkbox" id="pcCfgRequireSi" />
+          <span>Require Sales Invoice # before employees can submit</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" id="cancelPcConfigBtn">Cancel</button>
+          <button type="submit" class="btn-save">Save Form Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- UPDATE STATUS / PAYMENT MODAL -->
   <div class="modal-backdrop" id="pcEditModal">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pcEditTitle">
-      <h3 class="modal-title" id="pcEditTitle">Update Petty Cash Request</h3>
+      <h3 class="modal-title" id="pcEditTitle">Update Petty Cash Voucher</h3>
       <form id="pcEditForm">
         <input type="hidden" id="pcEditId" />
         <div class="modal-field">
@@ -182,12 +297,19 @@
             <option value="Pending">Pending</option>
             <option value="Cash Released">Cash Released</option>
             <option value="Returned">Returned</option>
+            <option value="Replenished" hidden disabled>Replenished (Stock Recorded)</option>
             <option value="Cancelled">Cancelled</option>
           </select>
         </div>
-        <div class="modal-field">
-          <label for="pcEditPayment">Payment Received (&#8369;)</label>
-          <input type="number" id="pcEditPayment" min="0" step="0.01" required />
+        <div class="pc-modal-grid-2">
+          <div class="modal-field">
+            <label for="pcEditPayment">Payment Received (&#8369;)</label>
+            <input type="number" id="pcEditPayment" min="0" step="0.01" required />
+          </div>
+          <div class="modal-field">
+            <label for="pcEditReturnedCash">Returned Cash (&#8369;)</label>
+            <input type="number" id="pcEditReturnedCash" min="0" step="0.01" required />
+          </div>
         </div>
         <div class="modal-field">
           <label for="pcEditNotes">Internal Notes</label>
@@ -213,18 +335,12 @@
           <span>Replenish Inventory Stock-In &amp; log Stock Card movement</span>
         </label>
         <div id="pcReplenishFields">
-          <div class="modal-field">
-            <label for="pcReplenishCategory">Inventory Category (for new items)</label>
-            <input type="text" id="pcReplenishCategory" value="Petty Cash Supplies" required />
-          </div>
-          <div class="modal-field">
-            <label for="pcReplenishUnit">Default Unit (for new items)</label>
-            <input type="text" id="pcReplenishUnit" value="PCS" required />
-          </div>
+          <p class="pc-return-hint">Adjust returned quantities for partial returns (set <strong>0</strong> for consumed/non-stock items). Uncheck above if no items are returning to stock.</p>
           <div class="modal-field">
             <label for="pcReplenishDate">Replenishment Date</label>
             <input type="date" id="pcReplenishDate" required />
           </div>
+          <div id="pcReturnItemsList" class="pc-return-list"></div>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-cancel" id="cancelPcReturnBtn">Cancel</button>
@@ -234,7 +350,7 @@
     </div>
   </div>
 
-  <!-- PRINT-ONLY PETTY CASH / SRF SLIP -->
+  <!-- PRINT-ONLY PETTY CASH VOUCHER -->
   <div class="print-pettycash-sheet" id="printPettyCashSheet">
     <div>
       <!-- HEADER WITH LOGOS -->
@@ -243,9 +359,9 @@
         <div style="flex:1;text-align:center;padding:0 8px;">
           <div style="font-size:10px;color:#1f2937;line-height:1.3;">Republic of the Philippines</div>
           <div style="font-size:10px;color:#1f2937;line-height:1.3;">OFFICE OF THE PRESIDENT</div>
-          <div style="font-size:13px;font-weight:800;color:#111827;text-transform:uppercase;letter-spacing:.3px;margin-top:2px;">NATIONAL IRRIGATION ADMINISTRATION</div>
-          <div style="font-size:10px;font-weight:700;color:#1f2937;text-transform:uppercase;">CENTRAL OFFICE</div>
-          <div style="font-size:10px;font-weight:700;color:#1f2937;text-transform:uppercase;">GENERAL SERVICE DIVISION</div>
+          <div class="nia-trajan" style="font-size:13px;font-weight:800;color:#111827;text-transform:uppercase;letter-spacing:.3px;margin-top:2px;">NATIONAL IRRIGATION ADMINISTRATION</div>
+          <div class="nia-trajan" style="font-size:10px;font-weight:700;color:#1f2937;text-transform:uppercase;">CENTRAL OFFICE</div>
+          <div style="font-size:10px;font-weight:700;color:#1f2937;text-transform:uppercase;">GENERAL SERVICE</div>
           <div style="font-size:10px;font-weight:600;color:#1f2937;text-transform:uppercase;">ADMINISTRATIVE DEPARTMENT</div>
           <div style="font-size:9px;color:#374151;margin-top:1px;">National Center, Edsa, Diliman, Quezon City, 1100</div>
         </div>
@@ -253,13 +369,13 @@
       </div>
 
       <div style="text-align:center;margin-bottom:12px;">
-        <div style="font-size:20px;font-weight:900;letter-spacing:.6px;color:#111827;text-transform:uppercase;">PETTY CASH / SRF REQUEST SLIP</div>
-        <div style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#1f2937;text-transform:uppercase;margin-top:2px;">GENERAL SERVICE DIVISION</div>
+        <div style="font-size:20px;font-weight:900;letter-spacing:.6px;color:#111827;text-transform:uppercase;">PETTY CASH VOUCHER</div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:.4px;color:#1f2937;text-transform:uppercase;margin-top:2px;">GENERAL SERVICE</div>
       </div>
 
       <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
         <tr>
-          <td style="border:1px solid #374151;padding:7px 10px;width:50%;"><strong>REQUEST NO.:</strong> <span id="ppcNo">-</span></td>
+          <td style="border:1px solid #374151;padding:7px 10px;width:50%;"><strong>UNIT:</strong> <span id="ppcUnit">-</span></td>
           <td style="border:1px solid #374151;padding:7px 10px;width:50%;"><strong>DATE:</strong> <span id="ppcDate">-</span></td>
         </tr>
         <tr>
@@ -267,7 +383,12 @@
           <td style="border:1px solid #374151;padding:7px 10px;"><strong>SUPPLIER:</strong> <span id="ppcSupplier">-</span></td>
         </tr>
         <tr>
-          <td colspan="2" style="border:1px solid #374151;padding:7px 10px;"><strong>PURPOSE:</strong> <span id="ppcPurpose">-</span></td>
+          <td style="border:1px solid #374151;padding:7px 10px;"><strong>REQUEST NO.:</strong> <span id="ppcNo">-</span></td>
+          <td style="border:1px solid #374151;padding:7px 10px;"><strong>STATUS:</strong> <span id="ppcStatus">-</span></td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #374151;padding:7px 10px;"><strong>PURPOSE:</strong> <span id="ppcPurpose">-</span></td>
+          <td style="border:1px solid #374151;padding:7px 10px;"><strong>SALES INVOICE #:</strong> <span id="ppcSalesInvoice">-</span></td>
         </tr>
       </table>
 
@@ -284,14 +405,22 @@
         <tbody id="ppcItemsBody"></tbody>
         <tfoot>
           <tr>
-            <td colspan="3" style="border:1px solid #374151;padding:7px 10px;font-weight:700;">STATUS: <span id="ppcStatus">-</span></td>
+            <td colspan="3" style="border:1px solid #374151;padding:7px 10px;"></td>
             <td style="border:1px solid #374151;padding:7px 10px;text-align:right;font-weight:700;">GRAND TOTAL:</td>
             <td style="border:1px solid #374151;padding:7px 10px;text-align:right;font-weight:800;" id="ppcTotal">-</td>
           </tr>
           <tr>
-            <td colspan="3" style="border:1px solid #374151;padding:7px 10px;"></td>
+            <td colspan="3" style="border:1px solid #374151;padding:7px 10px;" id="ppcVarianceNote"></td>
             <td style="border:1px solid #374151;padding:7px 10px;text-align:right;font-weight:700;">PAYMENT RECEIVED:</td>
             <td style="border:1px solid #374151;padding:7px 10px;text-align:right;font-weight:700;" id="ppcPaid">-</td>
+          </tr>
+          <tr>
+            <td colspan="3" style="border:1px solid #374151;padding:7px 10px;"></td>
+            <td style="border:1px solid #374151;padding:7px 10px;text-align:right;font-weight:700;">RETURNED CASH:</td>
+            <td style="border:1px solid #374151;padding:7px 10px;text-align:right;font-weight:700;" id="ppcReturnedCash">-</td>
+          </tr>
+          <tr id="ppcNotesRow" hidden>
+            <td colspan="5" style="border:1px solid #374151;padding:7px 10px;"><strong>NOTES:</strong> <span id="ppcNotes">-</span></td>
           </tr>
         </tfoot>
       </table>
@@ -312,11 +441,12 @@
             </td>
             <td style="border:1px solid #374151;border-top:none;padding:24px 10px 10px;text-align:center;">
               <div style="border-bottom:1px solid #374151;width:180px;margin:0 auto 4px;"></div>
-              <div style="font-weight:700;text-transform:uppercase;">GSD PETTY CASH PERSONNEL</div>
-              <div style="font-size:9.5px;color:#374151;">General Service Division</div>
+              <div style="font-weight:700;text-transform:uppercase;">ERWIN LABOG</div>
+              <div style="font-size:9.5px;color:#374151;">General Service</div>
             </td>
           </tr>
         </tbody>
+        <tfoot class="print-footer-spacer"><tr><td colspan="2"></td></tr></tfoot>
       </table>
     </div>
 

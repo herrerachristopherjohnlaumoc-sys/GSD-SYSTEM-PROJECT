@@ -2,14 +2,26 @@ const GSD_API = '/api';
 const GSD_PAGE_SIZE = 10;
 
 async function gsdRequest(path, options = {}) {
-  const response = await fetch(`${GSD_API}${path}`, {
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options
-  });
+  let response;
+  try {
+    response = await fetch(`${GSD_API}${path}`, {
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options
+    });
+  } catch {
+    throw new Error('Unable to reach the server. Please check your connection and try again.');
+  }
   const type = response.headers.get('content-type') || '';
-  const payload = type.includes('application/json') ? await response.json() : null;
-  if (!response.ok) throw new Error(payload?.error || 'The request could not be completed.');
+  const payload = type.includes('application/json') ? await response.json().catch(() => null) : null;
+  if (!response.ok) {
+    const page = location.pathname.split('/').pop() || 'index.html';
+    if (response.status === 401 && page !== 'index.html' && page !== 'request.html' && !path.startsWith('/auth/')) {
+      gsdToast('Your session has expired. Redirecting to sign in...', true);
+      setTimeout(() => window.location.replace('index.html'), 900);
+    }
+    throw new Error(payload?.error || 'The request could not be completed.');
+  }
   return payload;
 }
 
@@ -133,8 +145,10 @@ function gsdToday() {
 
 function gsdDisplayDate(value) {
   if (!value) return '';
-  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-GB');
+  const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('en-GB');
 }
 
 function gsdFormatNumber(value) {
@@ -306,6 +320,8 @@ async function gsdInitialize() {
   if (page === 'stockout.html') await gsdStockOutPage();
   if (page === 'returnslip.html') await gsdReturnPage();
   if (page === 'stockcard.html') await gsdStockCardPage();
+  if (page === 'history.html') await gsdHistoryPage();
+  if (page === 'pettycash.html') await window.gsdInitPettyCashPage?.(user);
   if (page === 'settings.html') gsdSettingsPage();
   if (page === 'usermanagement.html') await gsdUserManagementPage(user);
 }
@@ -554,16 +570,21 @@ async function gsdInventoryPage() {
   editForm?.addEventListener('submit', async event => {
     event.preventDefault();
     const id = document.getElementById('editProductId').value;
+    const threshold = Number(document.getElementById('editProductReorderPoint').value);
+    if (!Number.isInteger(threshold) || threshold < 0) {
+      gsdToast('Low stock threshold must be a whole number (0 or greater).', true);
+      return;
+    }
     const submitBtn = editForm.querySelector('[type="submit"]');
     submitBtn.disabled = true;
     try {
       await gsdRequest(`/inventory/${id}`, {
         method: 'PATCH',
         body: JSON.stringify({
-          name: document.getElementById('editProductName').value,
-          category: document.getElementById('editProductCategory').value,
-          unit: document.getElementById('editProductUnit').value,
-          reorder_point: document.getElementById('editProductReorderPoint').value
+          name: document.getElementById('editProductName').value.trim().replace(/\s+/g, ' '),
+          category: document.getElementById('editProductCategory').value.trim(),
+          unit: document.getElementById('editProductUnit').value.trim().toUpperCase(),
+          reorder_point: threshold
         })
       });
       closeEditModal();
@@ -661,7 +682,7 @@ const GSD_OFFICE_ALIASES = [
   { abbr: 'HRM', full: 'Human Resources Management', aliases: ['hr', 'hrm', 'hrmo', 'human resources', 'human resources management'] },
   { abbr: 'HRMO', full: 'Human Resources Management Office', aliases: ['hr', 'hrm', 'hrmo', 'human resources management office'] },
   { abbr: 'OCBS', full: 'Office of the Chief of Budget Services', aliases: ['ocbs', 'office of the chief of budget services'] },
-  { abbr: 'GSD', full: 'General Service Division', aliases: ['gsd', 'general service division', 'general services division'] },
+  { abbr: 'GSD', full: 'General Service', aliases: ['gsd', 'general service', 'general service division', 'general services division'] },
   { abbr: 'ADMIN', full: 'Administrative Department', aliases: ['admin', 'administrative department', 'administration'] },
   { abbr: 'ACCOUNTING', full: 'Accounting Division', aliases: ['accounting', 'accounting division', 'acctg'] },
   { abbr: 'REGISTRAR', full: 'Office of the Registrar', aliases: ['registrar', 'office of the registrar'] },
@@ -784,13 +805,24 @@ async function gsdPurchaseOrderPage() {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    const qty = Number(document.getElementById('quantityInput').value);
+    const costRaw = document.getElementById('unitCostInput').value;
+    const unitCost = costRaw === '' ? '' : Number(costRaw);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      gsdToast('Quantity must be greater than zero.', true);
+      return;
+    }
+    if (costRaw !== '' && (!Number.isFinite(unitCost) || unitCost < 0)) {
+      gsdToast('Unit cost cannot be negative.', true);
+      return;
+    }
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     const body = {
-      type: 'PO', reference: document.getElementById('referenceInput').value,
-      itemName: input.value, category: document.getElementById('categoryInput').value,
-      unit: document.getElementById('unitInput').value, quantity: document.getElementById('quantityInput').value,
-      unitCost: document.getElementById('unitCostInput').value, date: txnDate()
+      type: 'PO', reference: document.getElementById('referenceInput').value.trim(),
+      itemName: input.value.trim().replace(/\s+/g, ' '), category: document.getElementById('categoryInput').value.trim(),
+      unit: document.getElementById('unitInput').value.trim().toUpperCase(), quantity: qty,
+      unitCost: costRaw, date: txnDate()
     };
     try {
       await gsdRequest('/transactions', { method: 'POST', body: JSON.stringify(body) });
@@ -866,16 +898,37 @@ async function gsdStockOutPage() {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    const srfRef = document.getElementById('srfReferenceInput').value.trim();
+    const itemName = product.value.trim().replace(/\s+/g, ' ');
+    const qtyVal = Number(quantity.value);
+    const costRaw = cost.value;
+    const costVal = costRaw === '' ? '' : Number(costRaw);
+    const officeVal = document.getElementById('officeInput').value.trim();
+    const unitVal = document.getElementById('unitInput').value.trim().toUpperCase();
+    if (!Number.isFinite(qtyVal) || qtyVal <= 0) {
+      gsdToast('Quantity to deduct must be greater than zero.', true);
+      return;
+    }
+    if (costRaw !== '' && (!Number.isFinite(costVal) || costVal < 0)) {
+      gsdToast('Unit cost cannot be negative.', true);
+      return;
+    }
+    const matched = inventory.find(row => row.name.toLowerCase() === itemName.toLowerCase());
+    if (!matched) {
+      gsdToast('Select an existing inventory item first.', true);
+      return;
+    }
+    if (qtyVal > Number(matched.quantity)) {
+      gsdToast(`Insufficient stock. Available: ${gsdFormatNumber(matched.quantity)} ${matched.unit}.`, true);
+      return;
+    }
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
-    const srfRef = document.getElementById('srfReferenceInput').value;
-    const officeVal = document.getElementById('officeInput').value;
-    const unitVal = document.getElementById('unitInput').value;
     try {
       await gsdRequest('/transactions', { method: 'POST', body: JSON.stringify({
         type: 'SRF', reference: srfRef,
-        itemName: product.value, quantity: quantity.value, unit: unitVal,
-        unitCost: cost.value, office: officeVal, date: txnDate()
+        itemName, quantity: qtyVal, unit: unitVal,
+        unitCost: costRaw, office: officeVal, date: txnDate()
       }) });
       gsdSaveHistory('srf_reference', srfRef);
       gsdSaveHistory('office', officeVal);
@@ -1201,7 +1254,14 @@ async function gsdReturnPage() {
       window.print();
     } else if (button.dataset.action === 'delete-slip') {
       const summary = `${slip.items.length} ${slip.items.length === 1 ? 'item' : 'items'} (${gsdFormatUnitTotals(slip.items)})`;
-      if (!confirm(`Delete return slip ${slip.reference}?\n\nThis will reverse the restocked quantity for ${summary} and cannot be undone.`)) return;
+      const confirmed = await gsdShowDialog({
+        title: `Delete Return Slip ${slip.reference}?`,
+        message: `This will reverse the restocked quantity for ${summary} and cannot be undone.`,
+        confirmLabel: 'Delete',
+        cancelLabel: 'Cancel',
+        danger: true
+      });
+      if (!confirmed) return;
       button.disabled = true;
       try {
         await gsdRequest(`/return-slips/${encodeURIComponent(slip.reference)}`, { method: 'DELETE' });
@@ -1468,7 +1528,7 @@ async function gsdStockCardPage() {
     const pagination = gsdEnsurePagination('stockCardPagination', body.closest('.table-wrapper'));
     if (!item) {
       clearCardMeta();
-      body.innerHTML = '<tr><td colspan="6" class="empty-ledger">No matching inventory item.</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="empty-ledger">No matching inventory item.</td></tr>';
       printBody.innerHTML = body.innerHTML;
       gsdRenderPagination(pagination, 0, 1, () => {});
       return;
@@ -1477,22 +1537,34 @@ async function gsdStockCardPage() {
     const received = transactions.filter(row => row.type !== 'SRF').reduce((sum, row) => sum + Number(row.quantity), 0);
     const issued = transactions.filter(row => row.type === 'SRF').reduce((sum, row) => sum + Number(row.quantity), 0);
 
+    let lastIssueDate = null;
+    const enriched = transactions.map(row => {
+      let days = '-';
+      if (row.type === 'SRF') {
+        const diff = lastIssueDate ? gsdDaysBetween(lastIssueDate, row.occurred_on) : null;
+        days = diff === null ? '-' : String(diff);
+        lastIssueDate = row.occurred_on;
+      }
+      return { ...row, days };
+    });
+    current.enrichedTransactions = enriched;
+
     const formatRow = row => {
       const receipt = row.type === 'SRF' ? '-' : gsdFormatNumber(row.quantity);
       const issue = row.type === 'SRF' ? gsdFormatNumber(row.quantity) : '-';
-      return `<tr><td>${gsdDisplayDate(row.occurred_on)}</td><td>${gsdEscape(row.reference || '-')}</td><td>${receipt}</td><td>${issue}</td><td>${gsdEscape(row.office || '-')}</td><td><strong>${gsdFormatNumber(row.balance)}</strong></td></tr>`;
+      return `<tr><td>${gsdDisplayDate(row.occurred_on)}</td><td>${gsdEscape(row.reference || '-')}</td><td>${receipt}</td><td>${issue}</td><td>${gsdEscape(row.office || '-')}</td><td><strong>${gsdFormatNumber(row.balance)}</strong></td><td>${gsdEscape(row.days)}</td></tr>`;
     };
 
-    const pageCount = Math.max(1, Math.ceil(transactions.length / GSD_PAGE_SIZE));
+    const pageCount = Math.max(1, Math.ceil(enriched.length / GSD_PAGE_SIZE));
     ledgerPage = Math.min(ledgerPage, pageCount);
-    const pageRows = transactions.slice((ledgerPage - 1) * GSD_PAGE_SIZE, ledgerPage * GSD_PAGE_SIZE);
-    body.innerHTML = transactions.length
+    const pageRows = enriched.slice((ledgerPage - 1) * GSD_PAGE_SIZE, ledgerPage * GSD_PAGE_SIZE);
+    body.innerHTML = enriched.length
       ? pageRows.map(formatRow).join('')
-      : '<tr><td colspan="6" class="empty-ledger">No movements recorded.</td></tr>';
-    printBody.innerHTML = transactions.length
-      ? transactions.map(formatRow).join('')
-      : '<tr><td colspan="6" class="empty-ledger">No movements recorded.</td></tr>';
-    ledgerPage = gsdRenderPagination(pagination, transactions.length, ledgerPage, page => {
+      : '<tr><td colspan="7" class="empty-ledger">No movements recorded.</td></tr>';
+    printBody.innerHTML = enriched.length
+      ? enriched.map(formatRow).join('')
+      : '<tr><td colspan="7" class="empty-ledger">No movements recorded.</td></tr>';
+    ledgerPage = gsdRenderPagination(pagination, enriched.length, ledgerPage, page => {
       ledgerPage = page;
       render(query);
     });
@@ -1531,13 +1603,146 @@ async function gsdStockCardPage() {
       return;
     }
     gsdDownloadCsv(`gsd-stock-card-${current.item.name.replace(/[^a-zA-Z0-9-_]+/g, '_')}.csv`, [
-      ['Date', 'Reference', 'Type', 'Receipt', 'Issue', 'Office', 'Balance'],
-      ...current.transactions.map(row => [row.occurred_on, row.reference, row.type, row.type === 'SRF' ? '' : row.quantity, row.type === 'SRF' ? row.quantity : '', row.office, row.balance])
+      ['Date', 'Reference', 'Type', 'Receipt', 'Issue', 'Office', 'Balance', 'No. of Days to Consume'],
+      ...(current.enrichedTransactions || current.transactions).map(row => [row.occurred_on, row.reference, row.type, row.type === 'SRF' ? '' : row.quantity, row.type === 'SRF' ? row.quantity : '', row.office, row.balance, row.days || '-'])
     ]);
   });
   const paramItem = new URLSearchParams(location.search).get('item');
   if (paramItem) search.value = paramItem;
   await render(search.value.trim());
+}
+
+async function gsdHistoryPage() {
+  const yearSelect = document.getElementById('historyYearFilter');
+  const monthSelect = document.getElementById('historyMonthFilter');
+  const itemSelect = document.getElementById('historyItemFilter');
+  const searchInput = document.getElementById('historySearchInput');
+  const includeEmptyCheck = document.getElementById('historyIncludeEmpty');
+  const tableBody = document.getElementById('historyTableBody');
+  const printBody = document.getElementById('printHistoryBody');
+  const printSubtitle = document.getElementById('printHistorySubtitle');
+  const totalRowsKpi = document.getElementById('historyRowsKpi');
+  const totalReceivedKpi = document.getElementById('historyReceivedKpi');
+  const totalIssuedKpi = document.getElementById('historyIssuedKpi');
+  const pagination = gsdEnsurePagination('historyPagination', document.querySelector('.table-wrapper'));
+
+  let currentPage = 1;
+  let lastRows = [];
+  let loadedYears = false;
+  let loadedItems = false;
+
+  const formatSigned = value => {
+    const num = Number(value || 0);
+    if (num > 0) return `+${gsdFormatNumber(num)}`;
+    return gsdFormatNumber(num);
+  };
+
+  const renderRows = (printAll = false) => {
+    const query = searchInput?.value.trim().toLowerCase() || '';
+    const filtered = lastRows.filter(row => {
+      if (!query) return true;
+      return `${row.month_name} ${row.stock_no} ${row.item_name} ${row.category} ${row.unit}`.toLowerCase().includes(query);
+    });
+
+    if (totalRowsKpi) totalRowsKpi.textContent = filtered.length;
+    if (totalReceivedKpi) {
+      totalReceivedKpi.textContent = gsdFormatNumber(filtered.reduce((sum, r) => sum + Number(r.received_qty || 0), 0));
+    }
+    if (totalIssuedKpi) {
+      totalIssuedKpi.textContent = gsdFormatNumber(filtered.reduce((sum, r) => sum + Number(r.issued_qty || 0), 0));
+    }
+
+    const yearText = yearSelect?.value || String(new Date().getFullYear());
+    const monthLabel = monthSelect?.selectedOptions?.[0]?.textContent || 'All Months';
+    const itemLabel = itemSelect?.selectedOptions?.[0]?.textContent || 'All Items';
+    if (printSubtitle) {
+      printSubtitle.textContent = `${yearText} \u2022 ${monthLabel.toUpperCase()} \u2022 ${itemLabel.toUpperCase()}`;
+    }
+
+    const rowHtml = row => `
+      <tr>
+        <td><strong>${gsdEscape(row.month_name)} ${gsdEscape(row.year)}</strong></td>
+        <td>${gsdEscape(row.stock_no)}</td>
+        <td><a class="product-link" href="stockcard.html?item=${encodeURIComponent(row.item_name)}" title="Open Stock Card">${gsdEscape(row.item_name)}</a></td>
+        <td>${gsdEscape(row.unit)}</td>
+        <td>${gsdFormatNumber(row.received_qty)}</td>
+        <td>${gsdFormatNumber(row.issued_qty)}</td>
+        <td><strong>${formatSigned(row.quantity)}</strong></td>
+        <td><strong>${gsdFormatNumber(row.balance_qty)}</strong></td>
+      </tr>`;
+
+    const pageCount = Math.max(1, Math.ceil(filtered.length / GSD_PAGE_SIZE));
+    currentPage = Math.min(currentPage, pageCount);
+    const visible = printAll ? filtered : filtered.slice((currentPage - 1) * GSD_PAGE_SIZE, currentPage * GSD_PAGE_SIZE);
+
+    if (tableBody) {
+      tableBody.innerHTML = visible.length
+        ? visible.map(rowHtml).join('')
+        : '<tr><td colspan="8" style="text-align:center;padding:24px;color:#68786f;">No monthly stockcard history matches the selected filters.</td></tr>';
+    }
+    if (printBody) {
+      printBody.innerHTML = filtered.length
+        ? filtered.map(row => `
+          <tr>
+            <td>${gsdEscape(row.month_name)} ${gsdEscape(row.year)}</td>
+            <td>${gsdEscape(row.stock_no)}</td>
+            <td style="text-align:left;">${gsdEscape(row.item_name)}</td>
+            <td>${gsdEscape(row.unit)}</td>
+            <td>${gsdFormatNumber(row.received_qty)}</td>
+            <td>${gsdFormatNumber(row.issued_qty)}</td>
+            <td>${formatSigned(row.quantity)}</td>
+            <td><strong>${gsdFormatNumber(row.balance_qty)}</strong></td>
+          </tr>`).join('')
+        : '<tr><td colspan="8" style="text-align:center;padding:18px;color:#374151;">No monthly stockcard history records.</td></tr>';
+    }
+    currentPage = gsdRenderPagination(pagination, filtered.length, currentPage, page => {
+      currentPage = page;
+      renderRows();
+    });
+  };
+
+  const loadHistory = async () => {
+    const params = new URLSearchParams();
+    if (yearSelect?.value) params.set('year', yearSelect.value);
+    if (monthSelect?.value) params.set('month', monthSelect.value);
+    if (itemSelect?.value && itemSelect.value !== 'all') params.set('item', itemSelect.value);
+    if (includeEmptyCheck?.checked) params.set('includeEmpty', 'true');
+
+    const data = await gsdRequest(`/stock-card/history?${params.toString()}`);
+    if (!loadedYears && yearSelect && Array.isArray(data.years)) {
+      yearSelect.innerHTML = data.years.map(y => `<option value="${y}">${y}</option>`).join('');
+      yearSelect.value = String(data.year);
+      loadedYears = true;
+    }
+    if (!loadedItems && itemSelect && Array.isArray(data.items)) {
+      const prev = itemSelect.value || 'all';
+      itemSelect.innerHTML = '<option value="all">All Items</option>' +
+        data.items.map(item => `<option value="${gsdEscape(item.stock_no)}">${gsdEscape(item.name)} (${gsdEscape(item.stock_no)})</option>`).join('');
+      itemSelect.value = [...itemSelect.options].some(opt => opt.value === prev) ? prev : 'all';
+      loadedItems = true;
+    }
+    lastRows = data.rows || [];
+    renderRows();
+  };
+
+  yearSelect?.addEventListener('change', () => { currentPage = 1; loadHistory().catch(err => gsdToast(err.message, true)); });
+  monthSelect?.addEventListener('change', () => { currentPage = 1; loadHistory().catch(err => gsdToast(err.message, true)); });
+  itemSelect?.addEventListener('change', () => { currentPage = 1; loadHistory().catch(err => gsdToast(err.message, true)); });
+  includeEmptyCheck?.addEventListener('change', () => { currentPage = 1; loadHistory().catch(err => gsdToast(err.message, true)); });
+  searchInput?.addEventListener('input', () => { currentPage = 1; renderRows(); });
+  window.addEventListener('beforeprint', () => renderRows(true));
+  window.addEventListener('afterprint', () => renderRows(false));
+  document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+  document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
+    const query = searchInput?.value.trim().toLowerCase() || '';
+    const filtered = lastRows.filter(row => !query || `${row.month_name} ${row.stock_no} ${row.item_name} ${row.category} ${row.unit}`.toLowerCase().includes(query));
+    gsdDownloadCsv(`gsd-stockcard-history-${yearSelect?.value || new Date().getFullYear()}.csv`, [
+      ['Year', 'Month', 'Stock No.', 'Item', 'Unit', 'Receipt Qty.', 'Issue Qty.', 'Quantity', 'Balance Quantity'],
+      ...filtered.map(row => [row.year, row.month_name, row.stock_no, row.item_name, row.unit, row.received_qty, row.issued_qty, row.quantity, row.balance_qty])
+    ]);
+  });
+
+  await loadHistory();
 }
 
 async function gsdSettingsPage() {

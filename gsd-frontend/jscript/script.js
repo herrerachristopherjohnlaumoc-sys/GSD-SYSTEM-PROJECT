@@ -82,7 +82,7 @@ const STORAGE_KEYS = {
   const logoutBtn = document.getElementById('logoutBtn');
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
-      if (confirm('Log out of General Service Division System?')) {
+      if (confirm('Log out of General Service System?')) {
         window.location.href = 'index.html';
       }
     });

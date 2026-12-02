@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Petty Cash &amp; SRF Request — General Service Division</title>
+  <title>Petty Cash Voucher — General Service</title>
   <link rel="stylesheet" href="css/request.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="req-brand">
       <div class="req-brand-badge" aria-hidden="true">GSD</div>
       <div>
-        <div class="req-brand-title">General Service Division</div>
-        <div class="req-brand-sub">National Irrigation Administration &bull; Central Office</div>
+        <div class="req-brand-title">General Service</div>
+        <div class="req-brand-sub"><span class="nia-trajan">National Irrigation Administration</span> &bull; <span class="nia-trajan">Central Office</span></div>
       </div>
     </div>
   </header>
@@ -22,15 +22,22 @@
     <section class="req-card" id="requestFormCard">
       <div class="req-card-head">
         <span class="req-pill">No Login Required</span>
-        <h1>Petty Cash / SRF Request Form</h1>
-        <p>Submit purchased or requested supplies for GSD Petty Cash tracking.</p>
+        <h1 id="reqFormTitle">Petty Cash Voucher</h1>
+        <p id="reqFormSubtitle">Submit purchased or requested supplies for GSD Petty Cash tracking.</p>
+        <div id="reqFormNote" class="req-note-banner" hidden></div>
       </div>
 
       <form id="pettyCashPublicForm" autocomplete="off">
         <div class="req-grid-2">
           <div class="req-field">
-            <label for="reqRequestor">Requestor <span aria-hidden="true">*</span></label>
-            <input type="text" id="reqRequestor" placeholder="Full name / Office" required maxlength="120" />
+            <label for="reqUnit">Unit <span aria-hidden="true">*</span></label>
+            <select id="reqUnit" required>
+              <option value="AFU">AFU</option>
+              <option value="CWU">CWU</option>
+              <option value="EMU">EMU</option>
+              <option value="EU">EU</option>
+              <option value="PABX">PABX</option>
+            </select>
           </div>
 
           <div class="req-field">
@@ -40,22 +47,44 @@
         </div>
 
         <div class="req-field">
+          <label for="reqRequestor">Requestor <span aria-hidden="true">*</span></label>
+          <select id="reqRequestor" required>
+            <option value="SIR ERWIN LABOG">SIR ERWIN LABOG</option>
+            <option value="SIR MARK LESTER">SIR MARK LESTER</option>
+            <option value="SIR JUMAR MAJORENOS">SIR JUMAR MAJORENOS</option>
+            <option value="SIR ADORADO FUERTE">SIR ADORADO FUERTE</option>
+            <option value="SIR RAFEL JANDOC">SIR RAFEL JANDOC</option>
+          </select>
+        </div>
+
+        <div class="req-field">
+          <label for="reqNoPreview">Request No. (Auto-Assigned)</label>
+          <input type="text" id="reqNoPreview" class="req-readonly-no" readonly value="GSD-AFU-000000-001" />
+        </div>
+
+        <div class="req-field">
           <label for="reqSupplier">Supplier / Store <span aria-hidden="true">*</span></label>
           <input type="text" id="reqSupplier" placeholder="e.g. Ace Hardware / National Book Store" required maxlength="150" />
         </div>
 
-        <div class="req-field">
-          <label for="reqPurpose">Purpose <span aria-hidden="true">*</span></label>
-          <textarea id="reqPurpose" rows="2" placeholder="Briefly describe the purpose of this purchase/request..." required maxlength="500"></textarea>
+        <div class="req-grid-2">
+          <div class="req-field">
+            <label for="reqPurpose">Purpose <span aria-hidden="true">*</span></label>
+            <textarea id="reqPurpose" rows="2" placeholder="Briefly describe the purpose of this purchase/request..." required maxlength="500"></textarea>
+          </div>
+
+          <div class="req-field">
+            <label for="reqSalesInvoice">Sales Invoice # <span id="reqSalesInvoiceStar" aria-hidden="true" hidden>*</span></label>
+            <input type="text" id="reqSalesInvoice" placeholder="e.g. SI-2026-00412" maxlength="100" />
+          </div>
         </div>
 
         <div class="req-items-block">
           <div class="req-items-head">
             <div>
-              <h2>Items / Particulars</h2>
-              <small>Add each item purchased or requested</small>
+              <h2>Items / Particulars (5 Fixed Slots)</h2>
+              <small>Fill in Slot 1 and any additional items needed (up to 5 items)</small>
             </div>
-            <button type="button" class="req-btn-add" id="addReqItemBtn">+ Add Item</button>
           </div>
 
           <div id="reqItemsContainer" class="req-items-list"></div>
@@ -66,16 +95,22 @@
             <span>Grand Total</span>
             <strong id="reqGrandTotal">&#8369;0.00</strong>
           </div>
-          <div class="req-field" style="margin-top: 12px; margin-bottom: 0;">
-            <label for="reqPaymentReceived">Payment Received (&#8369;)</label>
-            <input type="number" id="reqPaymentReceived" min="0" step="0.01" placeholder="0.00" value="0" />
+          <div class="req-grid-2" style="margin-top: 12px;">
+            <div class="req-field" style="margin-bottom: 0;">
+              <label for="reqPaymentReceived">Payment Received (&#8369;)</label>
+              <input type="number" id="reqPaymentReceived" min="0" step="0.01" placeholder="0.00" value="0" />
+            </div>
+            <div class="req-field" style="margin-bottom: 0;">
+              <label for="reqReturnedCash">Returned Cash (Change) (&#8369;)</label>
+              <input type="number" id="reqReturnedCash" min="0" step="0.01" placeholder="0.00" value="0" />
+            </div>
           </div>
         </div>
 
         <p id="reqFormError" class="req-error" role="alert" hidden></p>
 
         <button type="submit" class="req-btn-submit" id="reqSubmitBtn">
-          Submit Petty Cash Request
+          Submit Petty Cash Voucher
         </button>
       </form>
     </section>
@@ -87,18 +122,18 @@
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
       </div>
-      <h2>Request Submitted!</h2>
-      <p class="req-success-sub">Your Petty Cash / SRF request has been recorded for GSD review.</p>
+      <h2>Voucher Submitted!</h2>
+      <p class="req-success-sub">Your Petty Cash Voucher has been recorded for GSD review.</p>
 
       <div class="req-ref-box">
-        <span>Request Reference No.</span>
-        <strong id="reqConfirmNo">PC-0000</strong>
+        <span>Request No.</span>
+        <strong id="reqConfirmNo">GSD-AFU-202612-001</strong>
       </div>
 
       <dl class="req-summary-list" id="reqConfirmSummary"></dl>
 
       <button type="button" class="req-btn-submit" id="submitAnotherBtn">
-        Submit Another Request
+        Submit Another Voucher
       </button>
     </section>
   </main>

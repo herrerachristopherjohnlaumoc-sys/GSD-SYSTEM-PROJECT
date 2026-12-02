@@ -142,7 +142,132 @@ async function run() {
     assert.equal(await pageRedirect('/settings.html', staffCookie), '/inventory.html');
     assert.equal(await pageRedirect('/usermanagement.html', staffCookie), '/inventory.html');
     assert.equal(await pageRedirect('/stockcard.html', staffCookie), 200);
+    assert.equal(await pageRedirect('/history.html', staffCookie), 200);
     assert.equal(await pageRedirect('/settings.html', adminCookie), 200);
+
+    // Return slip hardening: unissued item must be rejected; duplicate slip ref must be rejected.
+    result = await request('/api/transactions', {
+      method: 'POST', cookie: adminCookie,
+      body: { type: 'PO', reference: 'PO-QA-OTHER', itemName: 'OTHER QA ITEM', category: 'Testing', unit: 'PCS', quantity: 5, unitCost: 1 }
+    });
+    assert.equal(result.response.status, 201);
+    result = await request('/api/return-slips', {
+      method: 'POST', cookie: adminCookie,
+      body: {
+        reference: 'RS-QA-UNISSUED',
+        details: { originalSrf: 'SRF-QA-001', returningOffice: 'QA', reason: 'test' },
+        items: [{ itemName: 'OTHER QA ITEM', quantity: 1, unit: 'PCS' }]
+      }
+    });
+    assert.equal(result.response.status, 400);
+    assert.match(result.data.error, /was not issued/);
+
+    // Stockcard history (Jan - Dec + filters).
+    result = await request('/api/stock-card/history?year=2026&month=05&item=QA%20TEST%20ITEM', { cookie: adminCookie });
+    assert.equal(result.response.status, 200);
+    assert.equal(result.data.rows.length, 1);
+
+    // Petty Cash Voucher: Unit -> Requestor mapping, monthly per-unit counter reset, 5 slots limit,
+    // Sales Invoice #, Returned Cash, duplicate submission guard, edit, partial return & double-replenish guard.
+    result = await request('/api/petty-cash/public', {
+      method: 'POST',
+      body: {
+        unit: 'EMU',
+        date: '2026-11-15',
+        supplier: 'Ace Hardware',
+        purpose: 'Field repair supplies',
+        sales_invoice_no: 'SI-1001',
+        payment_received: 500,
+        returned_cash: 100,
+        client_submission_key: 'qa-sub-nov-1',
+        items: [{ particulars: 'QA   BULB', qty: 4, amount: 100 }]
+      }
+    });
+    assert.equal(result.response.status, 201);
+    assert.equal(result.data.request.request_no, 'GSD-EMU-202611-001');
+    assert.equal(result.data.request.requestor, 'SIR JUMAR MAJORENOS');
+    assert.equal(result.data.request.sales_invoice_no, 'SI-1001');
+    assert.equal(result.data.request.returned_cash, 100);
+
+    // Duplicate double-submit with same client_submission_key returns existing record cleanly.
+    result = await request('/api/petty-cash/public', {
+      method: 'POST',
+      body: {
+        unit: 'EMU',
+        date: '2026-11-15',
+        supplier: 'Ace Hardware',
+        purpose: 'Field repair supplies',
+        client_submission_key: 'qa-sub-nov-1',
+        items: [{ particulars: 'QA BULB', qty: 4, amount: 100 }]
+      }
+    });
+    assert.equal(result.response.status, 200);
+    assert.equal(result.data.request.request_no, 'GSD-EMU-202611-001');
+
+    // New calendar month (December 2026) resets counter back to 001 per unit!
+    result = await request('/api/petty-cash/public', {
+      method: 'POST',
+      body: {
+        unit: 'EMU',
+        date: '2026-12-01',
+        supplier: 'National Book Store',
+        purpose: 'Office supplies',
+        items: [{ particulars: 'QA PEN', qty: 2, amount: 25 }]
+      }
+    });
+    assert.equal(result.response.status, 201);
+    assert.equal(result.data.request.request_no, 'GSD-EMU-202612-001');
+    const decVoucherId = result.data.request.id;
+
+    // 6 items rejected (5 fixed slots max).
+    result = await request('/api/petty-cash/public', {
+      method: 'POST',
+      body: {
+        unit: 'AFU',
+        date: '2026-12-01',
+        supplier: 'Store',
+        purpose: 'Too many slots',
+        items: Array.from({ length: 6 }, (_, i) => ({ particulars: `Item ${i + 1}`, qty: 1, amount: 10 }))
+      }
+    });
+    assert.equal(result.response.status, 400);
+
+    // Edit voucher details + Form Config update + Partial Return & Replenish + double-confirm guard.
+    result = await request('/api/petty-cash/form-config', {
+      method: 'PUT', cookie: adminCookie,
+      body: { form_title: 'Petty Cash Voucher', form_subtitle: 'Updated instructions', form_note: 'Keep OR', require_sales_invoice: false }
+    });
+    assert.equal(result.response.status, 200);
+
+    result = await request(`/api/petty-cash/${decVoucherId}`, {
+      method: 'PUT', cookie: adminCookie,
+      body: {
+        unit: 'EMU',
+        date: '2026-12-01',
+        supplier: 'National Book Store QC',
+        purpose: 'Office supplies updated',
+        sales_invoice_no: 'SI-2026-999',
+        payment_received: 100,
+        returned_cash: 50,
+        items: [{ particulars: 'QA PEN', qty: 2, amount: 25 }]
+      }
+    });
+    assert.equal(result.response.status, 200);
+    assert.equal(result.data.request.sales_invoice_no, 'SI-2026-999');
+
+    result = await request(`/api/petty-cash/${decVoucherId}/confirm-return`, {
+      method: 'POST', cookie: adminCookie,
+      body: { replenish: true, date: '2026-12-01', items: [{ particulars: 'QA PEN', qty: 1, amount: 25, category: 'Office Supplies', unit: 'PCS' }] }
+    });
+    assert.equal(result.response.status, 200);
+    assert.equal(result.data.request.status, 'Replenished');
+
+    // Second replenish attempt blocked cleanly.
+    result = await request(`/api/petty-cash/${decVoucherId}/confirm-return`, {
+      method: 'POST', cookie: adminCookie,
+      body: { replenish: true, date: '2026-12-01' }
+    });
+    assert.equal(result.response.status, 400);
 
     // Type filter on recent transactions and dated movements.
     result = await request('/api/transactions?type=PO&limit=50', { cookie: adminCookie });

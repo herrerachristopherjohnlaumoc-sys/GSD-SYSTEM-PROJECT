@@ -150,6 +150,7 @@ async function connect() {
     col.resetRequests.createIndex({ status: 1, created_at: -1, id: -1 }),
     col.pettyCash.createIndex({ id: 1 }, { unique: true }),
     col.pettyCash.createIndex({ request_no: 1 }, { unique: true }),
+    col.pettyCash.createIndex({ client_submission_key: 1 }, { unique: true, sparse: true }),
     col.pettyCash.createIndex({ status: 1, request_date: -1, id: -1 }),
     col.sessions.createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 }),
     col.sessions.createIndex({ user_id: 1 }),
