@@ -17,11 +17,14 @@
   --nia-line: #dce6dd;
   --nia-focus: rgba(31, 112, 71, 0.18);
   --nia-shadow: 0 8px 24px rgba(27, 62, 43, 0.07);
+  --topbar-height: 68px;
+  --sidebar-width: 248px;
 }
 
 html {
   color-scheme: light;
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--topbar-height, 68px) + 16px);
 }
 
 body {
@@ -47,9 +50,12 @@ h3,
 }
 
 .topbar {
-  position: relative;
-  z-index: 3;
-  height: 68px;
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 30;
+  height: var(--topbar-height, 68px);
   padding: 0 clamp(18px, 3vw, 40px);
   color: #fff;
   background: linear-gradient(105deg, var(--nia-forest-deep), #1d6342 72%, #27734a);
@@ -90,14 +96,19 @@ h3,
 }
 
 .layout-container {
-  min-height: calc(100vh - 68px);
+  min-height: 100vh;
+  padding-top: var(--topbar-height, 68px);
 }
 
 .sidebar {
-  position: relative;
-  z-index: 2;
-  width: 248px;
-  min-height: calc(100vh - 68px);
+  position: fixed;
+  top: var(--topbar-height, 68px);
+  left: 0;
+  z-index: 20;
+  width: var(--sidebar-width, 248px);
+  height: calc(100vh - var(--topbar-height, 68px));
+  min-height: 0;
+  overflow-y: auto;
   padding: 22px 15px 18px;
   background: #eaf2e8;
   border-right: 1px solid #d5e2d5;
@@ -164,7 +175,9 @@ h3,
 }
 
 .logout-btn {
+  flex-shrink: 0;
   min-height: 42px;
+  margin-top: 16px;
   border: 1px solid #ebc8c2;
   border-radius: 7px;
   background: #fff8f6;
@@ -183,6 +196,7 @@ h3,
 
 .main-content {
   min-width: 0;
+  margin-left: var(--sidebar-width, 248px);
   padding: clamp(22px, 3vw, 40px) clamp(18px, 3.3vw, 48px);
   animation: nia-enter .34s ease-out both;
 }
@@ -1342,16 +1356,33 @@ button:focus-visible {
 }
 
 @media (max-width: 900px) {
+  .topbar {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+  }
+
   .layout-container {
     flex-direction: column;
+    padding-top: 0;
   }
 
   .sidebar {
+    position: relative;
+    top: auto;
+    left: auto;
     width: 100%;
+    height: auto;
     min-height: auto;
+    overflow-y: visible;
     padding: 10px 14px;
     border-right: 0;
     border-bottom: 1px solid var(--nia-line);
+  }
+
+  .main-content {
+    margin-left: 0;
   }
 
   .nav-list {
@@ -1883,6 +1914,7 @@ button:focus-visible {
 }
 
 @media print {
+  .topbar,
   .sidebar,
   .logout-btn,
   .modal-backdrop,
@@ -1891,6 +1923,20 @@ button:focus-visible {
   .toast-banner,
   dialog {
     display: none !important;
+  }
+
+  .layout-container {
+    padding-top: 0 !important;
+  }
+
+  .sidebar {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
   }
 
   .badge {
