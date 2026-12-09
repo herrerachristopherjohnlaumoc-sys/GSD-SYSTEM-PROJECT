@@ -5,6 +5,7 @@ const {
   PETTY_CASH_UNITS,
   roundMoney,
   normalizeLabel,
+  parseNonNegativeMoney,
   resolveUnitAndRequestor,
   formatPettyCashRequestNo,
   counterKeyForUnitMonth,
@@ -127,18 +128,12 @@ function createPettyCashRouter({
       throw badRequest('Sales Invoice # is required.');
     }
     const items = normalizePettyCashItems(body.items, badRequest);
-    const paymentRaw = body.payment_received === '' || body.payment_received == null ? 0 : Number(body.payment_received);
-    if (!Number.isFinite(paymentRaw) || paymentRaw < 0) {
-      throw badRequest('Payment received cannot be negative.');
-    }
-    const returnedRaw = body.returned_cash === '' || body.returned_cash == null ? 0 : Number(body.returned_cash);
-    if (!Number.isFinite(returnedRaw) || returnedRaw < 0) {
-      throw badRequest('Returned cash cannot be negative.');
-    }
+    const paymentRaw = parseNonNegativeMoney(body.payment_received, 'Payment received', badRequest);
+    const returnedRaw = parseNonNegativeMoney(body.returned_cash, 'Returned cash', badRequest);
     const notes = body.notes ? String(body.notes).trim().slice(0, 500) : '';
 
     try {
-      const created = await createPettyCashRequest({
+      const created = await withTransaction(session => createPettyCashRequest({
         unit,
         requestor,
         requestDate,
@@ -150,7 +145,7 @@ function createPettyCashRouter({
         returnedCash: returnedRaw,
         notes,
         clientSubmissionKey
-      });
+      }, session));
       const { _id, ...clean } = created;
       res.status(201).json({ request: clean });
     } catch (error) {
@@ -186,19 +181,19 @@ function createPettyCashRouter({
     if (!existing) return res.status(404).json({ error: 'Petty cash voucher not found.' });
 
     const body = req.body || {};
-    const { unit, requestor } = resolveUnitAndRequestor(body.unit || existing.unit, body.requestor || existing.requestor, badRequest);
+    const hasUnit = body.unit !== undefined && String(body.unit).trim() !== '';
+    const hasRequestor = body.requestor !== undefined && String(body.requestor).trim() !== '';
+    const { unit, requestor } = resolveUnitAndRequestor(
+      hasUnit ? body.unit : (hasRequestor ? '' : existing.unit),
+      hasRequestor ? body.requestor : '',
+      badRequest
+    );
     const requestDate = dateValue(body.date || existing.request_date);
     const supplier = validateText(body.supplier, 'Supplier', 150);
     const purpose = validateText(body.purpose, 'Purpose', 500);
     const salesInvoiceNo = body.sales_invoice_no != null ? String(body.sales_invoice_no).trim().slice(0, 100) : '';
-    const paymentRaw = body.payment_received === '' || body.payment_received == null ? 0 : Number(body.payment_received);
-    if (!Number.isFinite(paymentRaw) || paymentRaw < 0) {
-      throw badRequest('Payment received cannot be negative.');
-    }
-    const returnedRaw = body.returned_cash === '' || body.returned_cash == null ? 0 : Number(body.returned_cash);
-    if (!Number.isFinite(returnedRaw) || returnedRaw < 0) {
-      throw badRequest('Returned cash cannot be negative.');
-    }
+    const paymentRaw = parseNonNegativeMoney(body.payment_received, 'Payment received', badRequest);
+    const returnedRaw = parseNonNegativeMoney(body.returned_cash, 'Returned cash', badRequest);
     const notes = body.notes !== undefined ? String(body.notes || '').trim().slice(0, 500) : existing.notes;
 
     const changes = {
@@ -245,15 +240,11 @@ function createPettyCashRouter({
         changes.returned_at = timestamp();
       }
     }
-    if (body.payment_received !== undefined && body.payment_received !== '') {
-      const paid = Number(body.payment_received);
-      if (!Number.isFinite(paid) || paid < 0) throw badRequest('Payment received cannot be negative.');
-      changes.payment_received = roundMoney(paid);
+    if (body.payment_received !== undefined) {
+      changes.payment_received = parseNonNegativeMoney(body.payment_received, 'Payment received', badRequest);
     }
-    if (body.returned_cash !== undefined && body.returned_cash !== '') {
-      const returnedCash = Number(body.returned_cash);
-      if (!Number.isFinite(returnedCash) || returnedCash < 0) throw badRequest('Returned cash cannot be negative.');
-      changes.returned_cash = roundMoney(returnedCash);
+    if (body.returned_cash !== undefined) {
+      changes.returned_cash = parseNonNegativeMoney(body.returned_cash, 'Returned cash', badRequest);
     }
     if (body.notes !== undefined) {
       changes.notes = String(body.notes || '').trim().slice(0, 500);
@@ -295,10 +286,17 @@ function createPettyCashRouter({
         const sourceItems = Array.isArray(body.items) && body.items.length
           ? body.items
           : existing.items;
+        if (sourceItems.length > 5) {
+          throw badRequest('Maximum of 5 item slots per Petty Cash Voucher.');
+        }
 
         for (const entry of sourceItems) {
           const itemName = normalizeLabel(validateText(entry?.particulars || entry?.itemName, 'Item name', 250));
-          const qty = Number(entry?.qty ?? entry?.quantity);
+          const rawQty = entry?.qty ?? entry?.quantity;
+          if (rawQty === '' || rawQty === null || rawQty === undefined || typeof rawQty === 'boolean' || typeof rawQty === 'object' || (typeof rawQty === 'string' && rawQty.trim() === '')) {
+            throw badRequest(`Return quantity for "${itemName}" must be a valid number.`);
+          }
+          const qty = Number(rawQty);
           if (!Number.isFinite(qty) || qty < 0) {
             throw badRequest(`Return quantity for "${itemName}" cannot be negative.`);
           }
@@ -308,9 +306,7 @@ function createPettyCashRouter({
           replenishedAny = true;
           const category = entry?.category ? validateText(entry.category, 'Category', 120) : defaultCategory;
           const unit = entry?.unit ? validateText(entry.unit, 'Unit', 40).toUpperCase() : defaultUnit;
-          const unitCost = entry?.amount != null && Number.isFinite(Number(entry.amount)) && Number(entry.amount) >= 0
-            ? roundMoney(entry.amount)
-            : null;
+          const unitCost = parseNonNegativeMoney(entry?.amount, `Unit amount for "${itemName}"`, badRequest, { defaultZero: false });
 
           let item = await findInventoryItemByName(itemName, session);
           if (!item) {

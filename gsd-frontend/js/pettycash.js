@@ -89,13 +89,17 @@
   let requests = [];
   let inventoryByName = new Map();
   let initialized = false;
+  let isSavingDetails = false;
+  let isSavingConfig = false;
+  let isSavingEdit = false;
+  let isConfirmingReturn = false;
 
   const renderTable = () => {
-    const q = searchInput?.value.trim().toLowerCase() || '';
+    const q = normalizeNameKey(searchInput?.value);
     const status = statusFilter?.value || '';
     const visible = requests.filter(req => {
       const itemText = (req.items || []).map(item => item.particulars).join(' ');
-      const text = `${req.request_no} ${req.unit || ''} ${req.requestor} ${req.supplier} ${req.purpose} ${req.sales_invoice_no || ''} ${itemText}`.toLowerCase();
+      const text = `${req.request_no} ${req.unit || ''} ${req.requestor} ${req.supplier} ${req.purpose} ${req.sales_invoice_no || ''} ${itemText}`.toLowerCase().replace(/\s+/g, ' ');
       return (!q || text.includes(q)) && (!status || req.status === status);
     });
     if (countBadge) {
@@ -391,10 +395,13 @@
 
   editDetailsForm?.addEventListener('submit', async event => {
     event.preventDefault();
+    if (isSavingDetails) return;
     const id = document.getElementById('pcDetailsId').value;
     const req = requests.find(item => item.id === Number(id));
-    const payment = Number(document.getElementById('pcDetailsPayment').value);
-    const returnedCash = Number(document.getElementById('pcDetailsReturnedCash').value);
+    const paymentRaw = document.getElementById('pcDetailsPayment').value.trim();
+    const returnedRaw = document.getElementById('pcDetailsReturnedCash').value.trim();
+    const payment = paymentRaw === '' ? 0 : Number(paymentRaw);
+    const returnedCash = returnedRaw === '' ? 0 : Number(returnedRaw);
     if (!Number.isFinite(payment) || payment < 0 || !Number.isFinite(returnedCash) || returnedCash < 0) {
       gsdToast('Payment received and returned cash cannot be negative.', true);
       return;
@@ -435,6 +442,7 @@
       payload.items = items;
     }
 
+    isSavingDetails = true;
     const submitBtn = editDetailsForm.querySelector('[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
@@ -448,12 +456,15 @@
     } catch (error) {
       gsdToast(error.message, true);
     } finally {
+      isSavingDetails = false;
       if (submitBtn) submitBtn.disabled = false;
     }
   });
 
   formConfigForm?.addEventListener('submit', async event => {
     event.preventDefault();
+    if (isSavingConfig) return;
+    isSavingConfig = true;
     const submitBtn = formConfigForm.querySelector('[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
@@ -471,20 +482,25 @@
     } catch (error) {
       gsdToast(error.message, true);
     } finally {
+      isSavingConfig = false;
       if (submitBtn) submitBtn.disabled = false;
     }
   });
 
   editForm?.addEventListener('submit', async event => {
     event.preventDefault();
+    if (isSavingEdit) return;
     const id = document.getElementById('pcEditId').value;
     const req = requests.find(item => item.id === Number(id));
-    const payment = Number(document.getElementById('pcEditPayment').value);
-    const returnedCash = Number(document.getElementById('pcEditReturnedCash').value);
+    const paymentRaw = document.getElementById('pcEditPayment').value.trim();
+    const returnedRaw = document.getElementById('pcEditReturnedCash').value.trim();
+    const payment = paymentRaw === '' ? 0 : Number(paymentRaw);
+    const returnedCash = returnedRaw === '' ? 0 : Number(returnedRaw);
     if (!Number.isFinite(payment) || payment < 0 || !Number.isFinite(returnedCash) || returnedCash < 0) {
       gsdToast('Payment received and returned cash cannot be negative.', true);
       return;
     }
+    isSavingEdit = true;
     const submitBtn = editForm.querySelector('[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
@@ -506,22 +522,25 @@
     } catch (error) {
       gsdToast(error.message, true);
     } finally {
+      isSavingEdit = false;
       if (submitBtn) submitBtn.disabled = false;
     }
   });
 
   returnForm?.addEventListener('submit', async event => {
     event.preventDefault();
+    if (isConfirmingReturn) return;
     const id = document.getElementById('pcReturnId').value;
     const replenish = Boolean(replenishCheck?.checked);
     const items = [];
     if (replenish) {
       for (const row of returnItemsList.querySelectorAll('.pc-return-row')) {
-        const qty = Number(row.querySelector('.pc-ret-qty').value);
+        const qtyStr = row.querySelector('.pc-ret-qty').value.trim();
+        const qty = Number(qtyStr);
         const category = row.querySelector('.pc-ret-cat').value.trim();
         const unit = row.querySelector('.pc-ret-unit').value.trim().toUpperCase();
-        if (!Number.isFinite(qty) || qty < 0) {
-          gsdToast('Return quantity cannot be negative.', true);
+        if (qtyStr === '' || !Number.isFinite(qty) || qty < 0) {
+          gsdToast('Enter a valid non-negative return quantity (use 0 for consumed items).', true);
           return;
         }
         if (qty > 0 && (!category || !unit)) {
@@ -541,6 +560,7 @@
         return;
       }
     }
+    isConfirmingReturn = true;
     const submitBtn = returnForm.querySelector('[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
@@ -558,6 +578,7 @@
     } catch (error) {
       gsdToast(error.message, true);
     } finally {
+      isConfirmingReturn = false;
       if (submitBtn) submitBtn.disabled = false;
     }
   });

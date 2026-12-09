@@ -720,13 +720,15 @@ body {
   .print-pettycash-sheet {
     display: block !important;
     width: 100% !important;
-    padding: 10mm 12mm 12mm 12mm !important;
+    padding: 10mm 12mm 38mm 12mm !important;
     color: #111827 !important;
   }
 
   .print-pettycash-sheet table {
     width: 100% !important;
     border-collapse: collapse !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid-page !important;
   }
 
   .print-pettycash-sheet th,

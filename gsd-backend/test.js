@@ -129,21 +129,42 @@ async function run() {
       method: 'POST', body: { username: 'gsd_staff', password: 'TempPass!2026' }
     });
     assert.equal(result.response.status, 200);
+    assert.equal(result.data.user.must_change_password, true);
     const staffCookie = result.response.headers.get('set-cookie').split(';')[0];
-    result = await request('/api/admin/users', { cookie: staffCookie });
-    assert.equal(result.response.status, 403);
 
-    // Page guards: logged-out -> login page, Staff -> no admin pages.
+    // Temp-password users are blocked from APIs and redirected back to /index.html until they change password.
     const pageRedirect = async (route, cookie) => {
       const response = await fetch(`${baseUrl}${route}`, { redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
       return response.status >= 300 && response.status < 400 ? response.headers.get('location') : response.status;
     };
+    assert.equal(await pageRedirect('/stockcard.html', staffCookie), '/index.html');
+    result = await request('/api/inventory', { cookie: staffCookie });
+    assert.equal(result.response.status, 403);
+
+    result = await request('/api/auth/change-password', {
+      method: 'POST', cookie: staffCookie,
+      body: { currentPassword: 'TempPass!2026', newPassword: 'StaffNewPass!2026' }
+    });
+    assert.equal(result.response.status, 200);
+    assert.equal(result.data.user.must_change_password, false);
+
+    result = await request('/api/admin/users', { cookie: staffCookie });
+    assert.equal(result.response.status, 403);
+
+    // Page guards: logged-out -> login page, Staff -> no admin or petty cash pages.
     assert.equal(await pageRedirect('/inventory.html'), '/index.html');
     assert.equal(await pageRedirect('/settings.html', staffCookie), '/inventory.html');
     assert.equal(await pageRedirect('/usermanagement.html', staffCookie), '/inventory.html');
+    assert.equal(await pageRedirect('/pettycash.html', staffCookie), '/inventory.html');
     assert.equal(await pageRedirect('/stockcard.html', staffCookie), 200);
     assert.equal(await pageRedirect('/history.html', staffCookie), 200);
     assert.equal(await pageRedirect('/settings.html', adminCookie), 200);
+    result = await request('/api/settings/threshold', {
+      method: 'PUT', cookie: staffCookie, body: { default_reorder_point: 99, apply_to_all: true }
+    });
+    assert.equal(result.response.status, 403);
+    result = await request('/api/petty-cash', { cookie: staffCookie });
+    assert.equal(result.response.status, 403);
 
     // Return slip hardening: unissued item must be rejected; duplicate slip ref must be rejected.
     result = await request('/api/transactions', {
@@ -162,10 +183,14 @@ async function run() {
     assert.equal(result.response.status, 400);
     assert.match(result.data.error, /was not issued/);
 
-    // Stockcard history (Jan - Dec + filters).
-    result = await request('/api/stock-card/history?year=2026&month=05&item=QA%20TEST%20ITEM', { cookie: adminCookie });
+    // Stockcard history (Jan - Dec + case/whitespace-insensitive filters + zero-movement item).
+    result = await request('/api/stock-card/history?year=2026&month=05&item=qa%20%20%20test%20%20%20item', { cookie: adminCookie });
     assert.equal(result.response.status, 200);
     assert.equal(result.data.rows.length, 1);
+    result = await request('/api/stock-card/history?year=2026&item=OTHER%20QA%20ITEM', { cookie: adminCookie });
+    assert.equal(result.response.status, 200);
+    assert.equal(result.data.rows.length, 12);
+    assert.equal(result.data.rows[0].balance_qty, 0);
 
     // Petty Cash Voucher: Unit -> Requestor mapping, monthly per-unit counter reset, 5 slots limit,
     // Sales Invoice #, Returned Cash, duplicate submission guard, edit, partial return & double-replenish guard.
@@ -219,6 +244,32 @@ async function run() {
     assert.equal(result.data.request.request_no, 'GSD-EMU-202612-001');
     const decVoucherId = result.data.request.id;
 
+    // Unit-to-Requestor mismatch rejected, negative/invalid amounts rejected, blank money defaults to 0.
+    result = await request('/api/petty-cash/public', {
+      method: 'POST',
+      body: {
+        unit: 'AFU',
+        requestor: 'SIR MARK LESTER',
+        date: '2026-12-01',
+        supplier: 'Store',
+        purpose: 'Mismatch check',
+        items: [{ particulars: 'QA PEN', qty: 1, amount: 10 }]
+      }
+    });
+    assert.equal(result.response.status, 400);
+    result = await request('/api/petty-cash/public', {
+      method: 'POST',
+      body: {
+        unit: 'AFU',
+        date: '2026-12-01',
+        supplier: 'Store',
+        purpose: 'Negative payment check',
+        payment_received: -5,
+        items: [{ particulars: 'QA PEN', qty: 1, amount: 10 }]
+      }
+    });
+    assert.equal(result.response.status, 400);
+
     // 6 items rejected (5 fixed slots max).
     result = await request('/api/petty-cash/public', {
       method: 'POST',
@@ -255,6 +306,13 @@ async function run() {
     assert.equal(result.response.status, 200);
     assert.equal(result.data.request.sales_invoice_no, 'SI-2026-999');
 
+    // Blank return qty on confirm-return rejected cleanly.
+    result = await request(`/api/petty-cash/${decVoucherId}/confirm-return`, {
+      method: 'POST', cookie: adminCookie,
+      body: { replenish: true, date: '2026-12-01', items: [{ particulars: 'QA PEN', qty: '', amount: 25 }] }
+    });
+    assert.equal(result.response.status, 400);
+
     result = await request(`/api/petty-cash/${decVoucherId}/confirm-return`, {
       method: 'POST', cookie: adminCookie,
       body: { replenish: true, date: '2026-12-01', items: [{ particulars: 'QA PEN', qty: 1, amount: 25, category: 'Office Supplies', unit: 'PCS' }] }
@@ -263,6 +321,13 @@ async function run() {
     assert.equal(result.data.request.status, 'Replenished');
 
     // Second replenish attempt blocked cleanly.
+    // Blank return qty on confirm-return rejected cleanly.
+    result = await request(`/api/petty-cash/${decVoucherId}/confirm-return`, {
+      method: 'POST', cookie: adminCookie,
+      body: { replenish: true, date: '2026-12-01', items: [{ particulars: 'QA PEN', qty: '', amount: 25 }] }
+    });
+    assert.equal(result.response.status, 400);
+
     result = await request(`/api/petty-cash/${decVoucherId}/confirm-return`, {
       method: 'POST', cookie: adminCookie,
       body: { replenish: true, date: '2026-12-01' }

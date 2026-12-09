@@ -522,10 +522,10 @@ async function gsdInventoryPage() {
   let currentPage = 1;
   const pagination = gsdEnsurePagination('inventoryPagination', document.querySelector('.table-layout'));
   const getVisible = () => {
-    const query = queryInput?.value.trim().toLowerCase() || '';
+    const query = (queryInput?.value || '').trim().replace(/\s+/g, ' ').toLowerCase();
     const category = categorySelect?.value || 'All Categories';
     const month = monthSelect?.value || 'All Months';
-    return items.filter(item => (!query || `${item.name} ${item.category} ${item.created_by} PROD${String(item.id).padStart(4, '0')}`.toLowerCase().includes(query))
+    return items.filter(item => (!query || `${item.name} ${item.category} ${item.created_by} PROD${String(item.id).padStart(4, '0')}`.toLowerCase().replace(/\s+/g, ' ').includes(query))
       && (category === 'All Categories' || item.category === category)
       && (month === 'All Months' || monthKey(item) === month));
   };
@@ -630,6 +630,7 @@ async function gsdInventoryPage() {
         danger: true
       });
       if (!confirmed) return;
+      button.disabled = true;
       try {
         await gsdRequest(`/inventory/${item.id}`, { method: 'DELETE' });
         items = await gsdGetInventory();
@@ -638,6 +639,7 @@ async function gsdInventoryPage() {
         gsdToast('Product deleted.');
       } catch (error) {
         gsdToast(error.message, true);
+        button.disabled = false;
       }
     }
   });
@@ -812,8 +814,10 @@ async function gsdPurchaseOrderPage() {
   document.getElementById('clearRecentBtn')?.addEventListener('click', () => {
     document.getElementById('recentPoContainer').innerHTML = '<p class="empty-state">Recent transactions remain in the audit history.</p>';
   });
+  let isSubmitting = false;
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (isSubmitting) return;
     const qty = Number(document.getElementById('quantityInput').value);
     const costRaw = document.getElementById('unitCostInput').value;
     const unitCost = costRaw === '' ? '' : Number(costRaw);
@@ -825,6 +829,7 @@ async function gsdPurchaseOrderPage() {
       gsdToast('Unit cost cannot be negative.', true);
       return;
     }
+    isSubmitting = true;
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     const body = {
@@ -847,6 +852,7 @@ async function gsdPurchaseOrderPage() {
     } catch (error) {
       gsdToast(error.message, true);
     } finally {
+      isSubmitting = false;
       button.disabled = false;
     }
   });
@@ -905,8 +911,10 @@ async function gsdStockOutPage() {
   document.getElementById('clearRecentBtn')?.addEventListener('click', () => {
     document.getElementById('recentStockOutContainer').innerHTML = '<p class="empty-state">Recent transactions remain in the audit history.</p>';
   });
+  let isSubmitting = false;
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (isSubmitting) return;
     const srfRef = document.getElementById('srfReferenceInput').value.trim();
     const itemName = product.value.trim().replace(/\s+/g, ' ');
     const qtyVal = Number(quantity.value);
@@ -931,6 +939,7 @@ async function gsdStockOutPage() {
       gsdToast(`Insufficient stock. Available: ${gsdFormatNumber(matched.quantity)} ${matched.unit}.`, true);
       return;
     }
+    isSubmitting = true;
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     try {
@@ -951,6 +960,7 @@ async function gsdStockOutPage() {
     } catch (error) {
       gsdToast(error.message, true);
     } finally {
+      isSubmitting = false;
       button.disabled = false;
     }
   });
@@ -1298,9 +1308,12 @@ async function gsdReturnPage() {
     resetItemRows();
     srfInput.focus();
   });
+  let isSubmitting = false;
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (isSubmitting) return;
     setFormError('');
+    isSubmitting = true;
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     const reference = `RS-${gsdToday().replace(/-/g, '')}-${String(Date.now()).slice(-6)}`;
@@ -1358,6 +1371,7 @@ async function gsdReturnPage() {
       setFormError(error.message);
       gsdToast(error.message, true);
     } finally {
+      isSubmitting = false;
       button.disabled = false;
     }
   });
@@ -1475,7 +1489,7 @@ async function gsdStockCardPage() {
 
   const renderDropdown = (filterText = '') => {
     if (!dropdown) return;
-    const query = String(filterText || '').trim().toLowerCase();
+    const query = String(filterText || '').trim().replace(/\s+/g, ' ').toLowerCase();
     const matches = allItems.filter(item => {
       if (!query) return true;
       const code = `PROD${String(item.id).padStart(4, '0')}`.toLowerCase();
@@ -1528,7 +1542,7 @@ async function gsdStockCardPage() {
     ['poCount', 'srfCount', 'totalReceived', 'totalIssued'].forEach(id => set(id, '0'));
   };
 
-  const render = async (query = search.value.trim()) => {
+  const render = async (query = search.value.trim(), { autoFill = false } = {}) => {
     const result = await gsdRequest(`/stock-card?item=${encodeURIComponent(query)}`);
     current = result;
     const { item, transactions } = result;
@@ -1542,7 +1556,7 @@ async function gsdStockCardPage() {
       gsdRenderPagination(pagination, 0, 1, () => {});
       return;
     }
-    if (!search.value.trim()) search.value = item.name;
+    if (autoFill && !search.value.trim()) search.value = item.name;
     const received = transactions.filter(row => row.type !== 'SRF').reduce((sum, row) => sum + Number(row.quantity), 0);
     const issued = transactions.filter(row => row.type === 'SRF').reduce((sum, row) => sum + Number(row.quantity), 0);
 
@@ -1618,7 +1632,7 @@ async function gsdStockCardPage() {
   });
   const paramItem = new URLSearchParams(location.search).get('item');
   if (paramItem) search.value = paramItem;
-  await render(search.value.trim());
+  await render(search.value.trim(), { autoFill: true });
 }
 
 async function gsdHistoryPage() {
@@ -1646,12 +1660,20 @@ async function gsdHistoryPage() {
     return gsdFormatNumber(num);
   };
 
+  const filterHistoryRows = rows => {
+    const query = (searchInput?.value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!query) return rows;
+    return rows.filter(row =>
+      `${row.month_name} ${row.stock_no} ${row.item_name} ${row.category} ${row.unit}`
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .includes(query)
+    );
+  };
+
   const renderRows = (printAll = false) => {
-    const query = searchInput?.value.trim().toLowerCase() || '';
-    const filtered = lastRows.filter(row => {
-      if (!query) return true;
-      return `${row.month_name} ${row.stock_no} ${row.item_name} ${row.category} ${row.unit}`.toLowerCase().includes(query);
-    });
+    const query = (searchInput?.value || '').trim();
+    const filtered = filterHistoryRows(lastRows);
 
     if (totalRowsKpi) totalRowsKpi.textContent = filtered.length;
     if (totalReceivedKpi) {
@@ -1665,7 +1687,9 @@ async function gsdHistoryPage() {
     const monthLabel = monthSelect?.selectedOptions?.[0]?.textContent || 'All Months';
     const itemLabel = itemSelect?.selectedOptions?.[0]?.textContent || 'All Items';
     if (printSubtitle) {
-      printSubtitle.textContent = `${yearText} \u2022 ${monthLabel.toUpperCase()} \u2022 ${itemLabel.toUpperCase()}`;
+      const parts = [yearText, monthLabel.toUpperCase(), itemLabel.toUpperCase()];
+      if (query) parts.push(`FILTER: "${query.toUpperCase()}"`);
+      printSubtitle.textContent = parts.join(' \u2022 ');
     }
 
     const rowHtml = row => `
@@ -1743,8 +1767,7 @@ async function gsdHistoryPage() {
   window.addEventListener('afterprint', () => renderRows(false));
   document.getElementById('printBtn')?.addEventListener('click', () => window.print());
   document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
-    const query = searchInput?.value.trim().toLowerCase() || '';
-    const filtered = lastRows.filter(row => !query || `${row.month_name} ${row.stock_no} ${row.item_name} ${row.category} ${row.unit}`.toLowerCase().includes(query));
+    const filtered = filterHistoryRows(lastRows);
     gsdDownloadCsv(`gsd-stockcard-history-${yearSelect?.value || new Date().getFullYear()}.csv`, [
       ['Year', 'Month', 'Stock No.', 'Item', 'Unit', 'Receipt Qty.', 'Issue Qty.', 'Quantity', 'Balance Quantity'],
       ...filtered.map(row => [row.year, row.month_name, row.stock_no, row.item_name, row.unit, row.received_qty, row.issued_qty, row.quantity, row.balance_qty])

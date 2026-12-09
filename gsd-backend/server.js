@@ -272,7 +272,7 @@ app.get('/api/settings/threshold', requireUser, route(async (req, res) => {
   res.json({ default_reorder_point: await getDefaultReorderPoint() });
 }));
 
-app.put('/api/settings/threshold', requireUser, route(async (req, res) => {
+app.put('/api/settings/threshold', requireUser, requireAdmin, route(async (req, res) => {
   const body = req.body || {};
   const threshold = Number(body.default_reorder_point);
   if (!Number.isInteger(threshold) || threshold < 0) {
@@ -572,8 +572,13 @@ app.delete('/api/transactions/:id', requireUser, route(async (req, res) => {
   res.json({ ok: true });
 }));
 
+const roundQty = value => {
+  const rounded = Math.round((Number(value) || 0) * 10000) / 10000;
+  return Object.is(rounded, -0) ? 0 : rounded;
+};
+
 app.get('/api/stock-card', requireUser, route(async (req, res) => {
-  const query = String(req.query.item || '').trim();
+  const query = String(req.query.item || '').trim().replace(/\s+/g, ' ');
   const queryLower = query.toLowerCase();
   const filter = query ? { name_key: { $regex: escapeRegex(queryLower) } } : {};
   let items = await col.items.find(filter, noId).sort({ name_key: 1 }).toArray();
@@ -590,13 +595,13 @@ app.get('/api/stock-card', requireUser, route(async (req, res) => {
       }
     }
   }
-  const item = items.find(row => row.name_key === queryLower) || items[0] || null;
+  const item = items.find(row => String(row.name_key || row.name || '').toLowerCase() === queryLower) || items[0] || null;
   if (!item) return res.json({ item: null, transactions: [], matches: [] });
   const rows = await col.transactions.find({ item_id: item.id }, noId).sort({ occurred_on: 1, id: 1 }).toArray();
   const names = await userNames(rows.map(row => row.actor_id));
   let balance = 0;
   const transactions = rows.map(row => {
-    balance += row.type === 'SRF' ? -Number(row.quantity) : Number(row.quantity);
+    balance = roundQty(balance + (row.type === 'SRF' ? -Number(row.quantity) : Number(row.quantity)));
     return { ...strip(row), actor_name: names.get(row.actor_id) || row.actor_name || null, balance, metadata: row.metadata || {} };
   });
   res.json({ item: strip(item), transactions, matches: items.map(({ id, name }) => ({ id, name })) });
@@ -614,7 +619,7 @@ app.get('/api/stock-card/history', requireUser, route(async (req, res) => {
     : currentYear;
   const monthParam = String(req.query.month || '').trim();
   const monthFilter = /^(0[1-9]|1[0-2])$/.test(monthParam) ? monthParam : '';
-  const itemQuery = String(req.query.item || '').trim();
+  const itemQuery = String(req.query.item || '').trim().replace(/\s+/g, ' ');
   const itemQueryLower = itemQuery.toLowerCase();
   const includeEmptyMonths = req.query.includeEmpty === 'true' || Boolean(monthFilter);
 
@@ -639,7 +644,7 @@ app.get('/api/stock-card/history', requireUser, route(async (req, res) => {
       matchedItems = allItems.filter(item => item.id === Number(codeMatch[1]));
     } else {
       matchedItems = allItems.filter(item =>
-        item.name_key.includes(itemQueryLower) ||
+        String(item.name_key || item.name || '').toLowerCase().includes(itemQueryLower) ||
         String(item.category || '').toLowerCase().includes(itemQueryLower)
       );
     }
@@ -657,14 +662,15 @@ app.get('/api/stock-card/history', requireUser, route(async (req, res) => {
 
     for (const txn of txns) {
       const dateStr = String(txn.occurred_on || '');
-      const delta = txn.type === 'SRF' ? -Number(txn.quantity || 0) : Number(txn.quantity || 0);
+      const qty = Number(txn.quantity || 0);
+      const delta = txn.type === 'SRF' ? -qty : qty;
       if (dateStr < yearStart) {
-        runningBalance += delta;
+        runningBalance = roundQty(runningBalance + delta);
       } else if (dateStr.startsWith(yearPrefix)) {
         const mIdx = Number(dateStr.slice(5, 7)) - 1;
         if (mIdx >= 0 && mIdx < 12) {
-          if (txn.type === 'SRF') byMonth[mIdx].issued += Number(txn.quantity || 0);
-          else byMonth[mIdx].received += Number(txn.quantity || 0);
+          if (txn.type === 'SRF') byMonth[mIdx].issued = roundQty(byMonth[mIdx].issued + qty);
+          else byMonth[mIdx].received = roundQty(byMonth[mIdx].received + qty);
           byMonth[mIdx].count += 1;
         }
       }
@@ -673,9 +679,9 @@ app.get('/api/stock-card/history', requireUser, route(async (req, res) => {
     for (let m = 0; m < 12; m += 1) {
       const mm = String(m + 1).padStart(2, '0');
       const bucket = byMonth[m];
-      const netQty = bucket.received - bucket.issued;
+      const netQty = roundQty(bucket.received - bucket.issued);
       const openingQty = runningBalance;
-      runningBalance += netQty;
+      runningBalance = roundQty(runningBalance + netQty);
       const shouldInclude = monthFilter
         ? mm === monthFilter
         : (includeEmptyMonths || singleItemMode || bucket.count > 0);
@@ -833,6 +839,7 @@ app.post('/api/admin/wipe', requireUser, requireAdmin, route(async (req, res) =>
     await col.items.deleteMany({}, { session });
     await col.resetRequests.deleteMany({}, { session });
     await col.pettyCash.deleteMany({}, { session });
+    await col.counters.deleteMany({ _id: /^petty_cash_/ }, { session });
   });
   res.json({ ok: true });
 }));
@@ -877,6 +884,7 @@ app.use(route(async (req, res, next) => {
   if (!protectedPages.has(page)) return next();
   const found = await sessionUser(req);
   if (!found) return res.redirect('/index.html');
+  if (found.user.must_change_password) return res.redirect('/index.html');
   if (adminPages.has(page) && found.user.role !== 'Admin') return res.redirect('/inventory.html');
   if (pettyCashPages.has(page) && !['Admin', 'Petty Cash'].includes(found.user.role)) return res.redirect('/inventory.html');
   res.setHeader('Cache-Control', 'no-store');

@@ -21,8 +21,26 @@ function normalizeLabel(value) {
   return String(value ?? '').trim().replace(/\s+/g, ' ');
 }
 
+function parseNonNegativeMoney(raw, label, badRequest, { defaultZero = true } = {}) {
+  if (raw === '' || raw === null || raw === undefined) {
+    if (defaultZero) return 0;
+    return null;
+  }
+  if (typeof raw === 'boolean' || typeof raw === 'object') {
+    throw badRequest(`${label} must be a valid non-negative number.`);
+  }
+  if (typeof raw === 'string' && raw.trim() === '') {
+    return defaultZero ? 0 : null;
+  }
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0) {
+    throw badRequest(`${label} cannot be negative.`);
+  }
+  return roundMoney(num);
+}
+
 function resolveUnitAndRequestor(rawUnit, rawRequestor, badRequest) {
-  const unitClean = String(rawUnit || '').trim().toUpperCase();
+  const unitClean = String(rawUnit ?? '').trim().toUpperCase();
   const reqClean = normalizeLabel(rawRequestor).toUpperCase();
   let unit = unitClean;
   if (!unit && REQUESTOR_TO_UNIT.has(reqClean)) {
@@ -31,7 +49,11 @@ function resolveUnitAndRequestor(rawUnit, rawRequestor, badRequest) {
   if (!UNIT_TO_REQUESTOR.has(unit)) {
     throw badRequest('Select a valid Unit (AFU, CWU, EMU, EU, or PABX).');
   }
-  return { unit, requestor: UNIT_TO_REQUESTOR.get(unit) };
+  const expectedRequestor = UNIT_TO_REQUESTOR.get(unit);
+  if (unitClean && reqClean && reqClean !== expectedRequestor) {
+    throw badRequest(`Requestor "${reqClean}" does not match Unit ${unit} (${expectedRequestor}).`);
+  }
+  return { unit, requestor: expectedRequestor };
 }
 
 function formatPettyCashRequestNo(unit, requestDate, seq) {
@@ -56,16 +78,17 @@ function normalizePettyCashItems(rawItems, badRequest) {
     if (!particulars || particulars.length > 250) {
       throw badRequest(`Item #${index + 1} particulars must be between 1 and 250 characters.`);
     }
-    const qty = Number(entry?.qty);
+    const rawQty = entry?.qty;
+    if (rawQty === '' || rawQty === null || rawQty === undefined || typeof rawQty === 'boolean' || typeof rawQty === 'object' || (typeof rawQty === 'string' && rawQty.trim() === '')) {
+      throw badRequest(`Item #${index + 1} quantity must be greater than zero.`);
+    }
+    const qty = Number(rawQty);
     if (!Number.isFinite(qty) || qty <= 0) {
       throw badRequest(`Item #${index + 1} quantity must be greater than zero.`);
     }
-    const amount = entry?.amount === '' || entry?.amount == null ? 0 : Number(entry.amount);
-    if (!Number.isFinite(amount) || amount < 0) {
-      throw badRequest(`Item #${index + 1} amount cannot be negative.`);
-    }
+    const amount = parseNonNegativeMoney(entry?.amount, `Item #${index + 1} amount`, badRequest);
     const lineTotal = roundMoney(qty * amount);
-    return { particulars, qty, amount: roundMoney(amount), line_total: lineTotal };
+    return { particulars, qty, amount, line_total: lineTotal };
   });
 }
 
@@ -122,6 +145,7 @@ module.exports = {
   UNIT_TO_REQUESTOR,
   roundMoney,
   normalizeLabel,
+  parseNonNegativeMoney,
   resolveUnitAndRequestor,
   formatPettyCashRequestNo,
   counterKeyForUnitMonth,

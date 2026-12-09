@@ -1885,6 +1885,7 @@ button:focus-visible {
 @media print {
   .sidebar,
   .logout-btn,
+  .modal-backdrop,
   .gsd-pagination,
   .toast,
   .toast-banner,

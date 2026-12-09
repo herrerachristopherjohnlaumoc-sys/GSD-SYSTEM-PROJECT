@@ -30,6 +30,7 @@
   let isSubmitting = false;
   let clientSubmissionKey = '';
   let requireSalesInvoice = false;
+  let nextPreviewSeq = 0;
 
   const createSubmissionKey = () => {
     if (window.crypto?.randomUUID) return window.crypto.randomUUID();
@@ -62,6 +63,7 @@
   };
 
   const updateNextNumberPreview = async () => {
+    const reqSeq = ++nextPreviewSeq;
     const unit = unitSelect?.value || 'AFU';
     const date = dateInput?.value || todayIso();
     const yyyymm = date.slice(0, 7).replace('-', '');
@@ -69,7 +71,7 @@
     try {
       const res = await fetch(`/api/petty-cash/public/next-number?unit=${encodeURIComponent(unit)}&date=${encodeURIComponent(date)}`);
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.request_no && reqNoPreview) {
+      if (reqSeq === nextPreviewSeq && res.ok && data?.request_no && reqNoPreview) {
         reqNoPreview.value = data.request_no;
       }
     } catch {
@@ -205,9 +207,9 @@
     const supplier = document.getElementById('reqSupplier').value.trim();
     const purpose = document.getElementById('reqPurpose').value.trim();
     const salesInvoiceNo = salesInvoiceInput?.value.trim() || '';
-    const paymentRaw = paymentInput?.value;
+    const paymentRaw = paymentInput?.value.trim() ?? '';
     const paymentReceived = paymentRaw === '' ? 0 : Number(paymentRaw);
-    const returnedRaw = returnedCashInput?.value;
+    const returnedRaw = returnedCashInput?.value.trim() ?? '';
     const returnedCash = returnedRaw === '' ? 0 : Number(returnedRaw);
 
     if (!UNIT_MAP[unit] || !requestor || !supplier || !purpose) {
