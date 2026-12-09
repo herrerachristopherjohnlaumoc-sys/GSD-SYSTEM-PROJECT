@@ -158,6 +158,41 @@
       margin-bottom: 18px;
     }
 
+    .settings-page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .info-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid #c9dacb;
+      background-color: #ffffff;
+      color: #164b35;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(22, 75, 53, 0.08);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .info-icon-btn:hover {
+      background-color: #eaf2e8;
+      border-color: #164b35;
+      color: #103c2b;
+      transform: translateY(-1px);
+    }
+
+    .info-icon-btn:focus-visible {
+      outline: 3px solid rgba(155, 197, 3, 0.5);
+      outline-offset: 2px;
+    }
+
     .page-title {
       font-size: 23px;
       font-weight: 700;
@@ -387,6 +422,130 @@
       gap: 10px;
     }
 
+    /* =========================================
+       SYSTEM INFO & CREDITS MODAL
+       ========================================= */
+    .credits-modal-box {
+      max-width: 560px;
+      padding: 24px 26px;
+    }
+
+    .credits-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #e2ece3;
+    }
+
+    .credits-modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #103c2b;
+      margin-bottom: 3px;
+    }
+
+    .credits-modal-subtitle {
+      font-size: 12px;
+      font-weight: 600;
+      color: #5b7265;
+    }
+
+    .credits-close-x {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid #d5e2d5;
+      background-color: #f7faf6;
+      color: #355345;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .credits-close-x:hover {
+      background-color: #eaf2e8;
+      border-color: #164b35;
+      color: #103c2b;
+    }
+
+    .credits-ojt-banner {
+      padding: 11px 14px;
+      border-radius: 8px;
+      background-color: #edf5e8;
+      border: 1px solid #cfe2ca;
+      color: #1d3027;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .credits-section {
+      margin-bottom: 16px;
+    }
+
+    .credits-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #5b7265;
+      margin-bottom: 8px;
+    }
+
+    .credits-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .credits-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background-color: #f9fbf8;
+      border: 1px solid #e1ebe2;
+    }
+
+    .credits-role {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #355345;
+    }
+
+    .credits-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: #162418;
+    }
+
+    .credits-stack-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 540px) {
+      .credits-stack-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      .info-icon-btn,
+      .modal-backdrop {
+        display: none !important;
+      }
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -549,9 +708,26 @@
     <!-- MAIN CONTENT -->
     <main class="main-content">
 
-      <div class="page-header">
-        <h1 class="page-title">System Settings</h1>
-        <p class="page-subtitle">Manage inventory thresholds, full-system backups, and controlled data reset.</p>
+      <div class="page-header settings-page-header">
+        <div>
+          <h1 class="page-title">System Settings</h1>
+          <p class="page-subtitle">Manage inventory thresholds, full-system backups, and controlled data reset.</p>
+        </div>
+        <button
+          type="button"
+          class="info-icon-btn"
+          id="openCreditsModalBtn"
+          title="System Information &amp; Credits"
+          aria-label="System Information &amp; Credits"
+          aria-haspopup="dialog"
+          aria-controls="creditsModal"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </button>
       </div>
 
       <!-- INVENTORY THRESHOLD CARD -->
@@ -685,6 +861,63 @@
       <div class="modal-actions">
         <button type="button" class="btn-outline" id="cancelWipeBtn">Cancel</button>
         <button type="button" class="btn-wipe" id="confirmWipeBtn">Erase Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SYSTEM INFORMATION & CREDITS MODAL -->
+  <div class="modal-backdrop" id="creditsModal">
+    <div class="modal-box credits-modal-box" role="dialog" aria-modal="true" aria-labelledby="creditsModalTitle">
+      <div class="credits-modal-head">
+        <div>
+          <h3 class="credits-modal-title" id="creditsModalTitle">System Information &amp; Credits</h3>
+          <p class="credits-modal-subtitle">General Service &bull; National Irrigation Administration &mdash; Central Office</p>
+        </div>
+        <button type="button" class="credits-close-x" id="closeCreditsModalXBtn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="credits-ojt-banner">
+        Developed and tested by <strong>OJT students</strong> (<em>On-the-Job Training</em>) for the General Service Division inventory and petty cash workflow.
+      </div>
+
+      <div class="credits-section">
+        <div class="credits-section-label">OJT Development &amp; QA Team</div>
+        <div class="credits-list">
+          <div class="credits-row">
+            <span class="credits-role">Front-End &amp; Back-End Developer (OJT Student)</span>
+            <span class="credits-value">Christopher John L. Herrera</span>
+          </div>
+          <div class="credits-row">
+            <span class="credits-role">System Testers (OJT Students)</span>
+            <span class="credits-value">Teresira Tragura and Jemar Penilla</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="credits-section">
+        <div class="credits-section-label">Tools &amp; Stack Used</div>
+        <div class="credits-stack-grid">
+          <div class="credits-row">
+            <span class="credits-role">Front-End</span>
+            <span class="credits-value">HTML, CSS, JavaScript</span>
+          </div>
+          <div class="credits-row">
+            <span class="credits-role">Back-End &amp; Database</span>
+            <span class="credits-value">Node.js, Express, MongoDB Atlas</span>
+          </div>
+          <div class="credits-row">
+            <span class="credits-role">Deployment &amp; Version Control</span>
+            <span class="credits-value">Render, Git &amp; GitHub</span>
+          </div>
+          <div class="credits-row">
+            <span class="credits-role">Editors</span>
+            <span class="credits-value">Visual Studio Code, Notepad++</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" id="closeCreditsModalBtn">Close</button>
       </div>
     </div>
   </div>

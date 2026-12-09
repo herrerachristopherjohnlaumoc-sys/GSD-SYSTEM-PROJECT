@@ -1872,7 +1872,27 @@ async function gsdSettingsPage() {
   const closeModal = () => modal?.classList.remove('open');
   document.getElementById('cancelWipeBtn')?.addEventListener('click', closeModal);
   modal?.addEventListener('click', event => { if (event.target === modal) closeModal(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && modal?.classList.contains('open')) closeModal(); });
+
+  const creditsModal = document.getElementById('creditsModal');
+  const openCreditsBtn = document.getElementById('openCreditsModalBtn');
+  const closeCreditsModal = () => {
+    if (!creditsModal?.classList.contains('open')) return;
+    creditsModal.classList.remove('open');
+    openCreditsBtn?.focus();
+  };
+  openCreditsBtn?.addEventListener('click', () => {
+    creditsModal?.classList.add('open');
+    document.getElementById('closeCreditsModalBtn')?.focus();
+  });
+  document.getElementById('closeCreditsModalXBtn')?.addEventListener('click', closeCreditsModal);
+  document.getElementById('closeCreditsModalBtn')?.addEventListener('click', closeCreditsModal);
+  creditsModal?.addEventListener('click', event => { if (event.target === creditsModal) closeCreditsModal(); });
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (modal?.classList.contains('open')) closeModal();
+    if (creditsModal?.classList.contains('open')) closeCreditsModal();
+  });
   const confirmBtn = document.getElementById('confirmWipeBtn');
   confirmBtn?.addEventListener('click', async () => {
     confirmBtn.disabled = true;
