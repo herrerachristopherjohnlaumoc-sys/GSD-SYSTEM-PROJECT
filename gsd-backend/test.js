@@ -284,11 +284,22 @@ async function run() {
     assert.equal(result.response.status, 400);
 
     // Edit voucher details + Form Config update + Partial Return & Replenish + double-confirm guard.
+    result = await request('/api/petty-cash/form-config');
+    assert.equal(result.response.status, 200);
+    assert.equal(result.data.config.public_form_url, 'https://gsd-inventory.onrender.com/request.html');
+
     result = await request('/api/petty-cash/form-config', {
       method: 'PUT', cookie: adminCookie,
-      body: { form_title: 'Petty Cash Voucher', form_subtitle: 'Updated instructions', form_note: 'Keep OR', require_sales_invoice: false }
+      body: {
+        form_title: 'Petty Cash Voucher',
+        form_subtitle: 'Updated instructions',
+        form_note: 'Keep OR',
+        public_form_url: 'https://gsd-inventory.onrender.com/request.html?src=qr',
+        require_sales_invoice: false
+      }
     });
     assert.equal(result.response.status, 200);
+    assert.equal(result.data.config.public_form_url, 'https://gsd-inventory.onrender.com/request.html?src=qr');
 
     result = await request(`/api/petty-cash/${decVoucherId}`, {
       method: 'PUT', cookie: adminCookie,

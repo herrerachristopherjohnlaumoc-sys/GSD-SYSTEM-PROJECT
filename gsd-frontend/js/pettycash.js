@@ -14,12 +14,22 @@
   const FIXED_SLOTS = 5;
 
   const linkEl = document.getElementById('pcPublicLink');
+  const openFormLinkEl = document.getElementById('openPublicFormLink');
   const copyBtn = document.getElementById('copyPublicLinkBtn');
+  const viewQrBtn = document.getElementById('viewQrBtn');
   const editFormConfigBtn = document.getElementById('editFormConfigBtn');
   const searchInput = document.getElementById('pcSearchInput');
   const statusFilter = document.getElementById('pcStatusFilter');
   const countBadge = document.getElementById('pcCountBadge');
   const tbody = document.getElementById('pcTableBody');
+
+  const qrModal = document.getElementById('pcQrModal');
+  const qrCanvas = document.getElementById('pcQrCanvas');
+  const qrUrlText = document.getElementById('pcQrUrlText');
+  const qrDownloadBtn = document.getElementById('pcQrDownloadBtn');
+  const qrPrintBtn = document.getElementById('pcQrPrintBtn');
+  const printQrImg = document.getElementById('printQrImg');
+  const printQrUrl = document.getElementById('printQrUrl');
 
   const editDetailsModal = document.getElementById('pcEditDetailsModal');
   const editDetailsForm = document.getElementById('pcEditDetailsForm');
@@ -43,8 +53,27 @@
   const replenishDateInput = document.getElementById('pcReplenishDate');
   const returnItemsList = document.getElementById('pcReturnItemsList');
 
-  const publicUrl = `${window.location.origin}/request.html`;
-  if (linkEl) linkEl.textContent = publicUrl;
+  const DEFAULT_PUBLIC_FORM_URL = 'https://gsd-inventory.onrender.com/request.html';
+  let publicUrl = DEFAULT_PUBLIC_FORM_URL;
+
+  const renderQrPreview = () => {
+    if (qrUrlText) qrUrlText.textContent = publicUrl;
+    if (printQrUrl) printQrUrl.textContent = publicUrl;
+    if (qrCanvas && window.gsdQrCode?.renderToCanvas) {
+      window.gsdQrCode.renderToCanvas(qrCanvas, publicUrl, 512, 4);
+    }
+  };
+
+  const applyPublicUrl = nextUrl => {
+    const clean = String(nextUrl || '').trim();
+    publicUrl = clean || DEFAULT_PUBLIC_FORM_URL;
+    if (linkEl) linkEl.textContent = publicUrl;
+    if (openFormLinkEl) openFormLinkEl.href = publicUrl;
+    if (qrModal?.classList.contains('open')) {
+      renderQrPreview();
+    }
+  };
+  applyPublicUrl(DEFAULT_PUBLIC_FORM_URL);
 
   copyBtn?.addEventListener('click', async () => {
     try {
@@ -53,6 +82,65 @@
     } catch {
       gsdToast(publicUrl);
     }
+  });
+
+  viewQrBtn?.addEventListener('click', () => {
+    try {
+      renderQrPreview();
+      qrModal?.classList.add('open');
+      document.getElementById('closePcQrBtn')?.focus();
+    } catch (error) {
+      gsdToast(error.message || 'Unable to generate QR code.', true);
+    }
+  });
+
+  qrDownloadBtn?.addEventListener('click', () => {
+    try {
+      renderQrPreview();
+      if (!qrCanvas) return;
+      const triggerDownload = href => {
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = 'gsd-petty-cash-qr.png';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      };
+      if (qrCanvas.toBlob) {
+        qrCanvas.toBlob(blob => {
+          if (!blob) {
+            triggerDownload(qrCanvas.toDataURL('image/png'));
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          triggerDownload(url);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }, 'image/png');
+      } else {
+        triggerDownload(qrCanvas.toDataURL('image/png'));
+      }
+      gsdToast('QR code downloaded.');
+    } catch (error) {
+      gsdToast(error.message || 'Unable to download QR code.', true);
+    }
+  });
+
+  qrPrintBtn?.addEventListener('click', () => {
+    try {
+      renderQrPreview();
+      if (qrCanvas && printQrImg) {
+        printQrImg.src = qrCanvas.toDataURL('image/png');
+      }
+      document.body.classList.add('printing-qr');
+      window.print();
+    } catch (error) {
+      document.body.classList.remove('printing-qr');
+      gsdToast(error.message || 'Unable to print QR code.', true);
+    }
+  });
+
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('printing-qr');
   });
 
   const formatUsDate = value => {
@@ -157,10 +245,14 @@
   };
 
   const loadRequests = async () => {
-    const [pcData, invData] = await Promise.all([
+    const [pcData, invData, cfgData] = await Promise.all([
       gsdRequest('/petty-cash'),
-      gsdRequest('/inventory').catch(() => ({ items: [] }))
+      gsdRequest('/inventory').catch(() => ({ items: [] })),
+      gsdRequest('/petty-cash/form-config').catch(() => null)
     ]);
+    if (cfgData?.config?.public_form_url) {
+      applyPublicUrl(cfgData.config.public_form_url);
+    }
     requests = pcData.requests || [];
     inventoryByName = new Map(
       (invData.items || []).map(item => [normalizeNameKey(item.name), item])
@@ -334,6 +426,7 @@
       toggleReplenishInputs(true);
       returnModal?.classList.add('open');
     } else if (btn.dataset.action === 'print') {
+      document.body.classList.remove('printing-qr');
       populatePrintSlip(req);
       window.print();
     } else if (btn.dataset.action === 'delete') {
@@ -364,6 +457,8 @@
       document.getElementById('pcCfgTitle').value = cfg.form_title || 'Petty Cash Voucher';
       document.getElementById('pcCfgSubtitle').value = cfg.form_subtitle || '';
       document.getElementById('pcCfgNote').value = cfg.form_note || '';
+      const cfgUrlEl = document.getElementById('pcCfgFormUrl');
+      if (cfgUrlEl) cfgUrlEl.value = cfg.public_form_url || DEFAULT_PUBLIC_FORM_URL;
       document.getElementById('pcCfgRequireSi').checked = Boolean(cfg.require_sales_invoice);
       formConfigModal?.classList.add('open');
       document.getElementById('pcCfgTitle')?.focus();
@@ -376,7 +471,7 @@
     toggleReplenishInputs(replenishCheck.checked);
   });
 
-  const allModals = [editDetailsModal, formConfigModal, editModal, returnModal].filter(Boolean);
+  const allModals = [editDetailsModal, formConfigModal, editModal, returnModal, qrModal].filter(Boolean);
   const closeModals = () => {
     allModals.forEach(modal => modal.classList.remove('open'));
   };
@@ -384,6 +479,8 @@
   document.getElementById('cancelPcConfigBtn')?.addEventListener('click', closeModals);
   document.getElementById('cancelPcEditBtn')?.addEventListener('click', closeModals);
   document.getElementById('cancelPcReturnBtn')?.addEventListener('click', closeModals);
+  document.getElementById('closePcQrXBtn')?.addEventListener('click', closeModals);
+  document.getElementById('closePcQrBtn')?.addEventListener('click', closeModals);
   allModals.forEach(modal => {
     modal.addEventListener('click', event => { if (event.target === modal) closeModals(); });
   });
@@ -468,15 +565,19 @@
     const submitBtn = formConfigForm.querySelector('[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
-      await gsdRequest('/petty-cash/form-config', {
+      const saved = await gsdRequest('/petty-cash/form-config', {
         method: 'PUT',
         body: JSON.stringify({
           form_title: document.getElementById('pcCfgTitle').value.trim(),
           form_subtitle: document.getElementById('pcCfgSubtitle').value.trim(),
           form_note: document.getElementById('pcCfgNote').value.trim(),
+          public_form_url: document.getElementById('pcCfgFormUrl')?.value.trim() || DEFAULT_PUBLIC_FORM_URL,
           require_sales_invoice: Boolean(document.getElementById('pcCfgRequireSi').checked)
         })
       });
+      if (saved?.config?.public_form_url) {
+        applyPublicUrl(saved.config.public_form_url);
+      }
       closeModals();
       gsdToast('Public form settings updated.');
     } catch (error) {

@@ -17,7 +17,8 @@ const DEFAULT_FORM_CONFIG = {
   form_title: 'Petty Cash Voucher',
   form_subtitle: 'Submit purchased or requested supplies for GSD Petty Cash tracking.',
   form_note: '',
-  require_sales_invoice: false
+  require_sales_invoice: false,
+  public_form_url: 'https://gsd-inventory.onrender.com/request.html'
 };
 
 function createPettyCashRouter({
@@ -48,7 +49,8 @@ function createPettyCashRouter({
       form_title: doc?.form_title || DEFAULT_FORM_CONFIG.form_title,
       form_subtitle: doc?.form_subtitle || DEFAULT_FORM_CONFIG.form_subtitle,
       form_note: doc?.form_note || '',
-      require_sales_invoice: Boolean(doc?.require_sales_invoice)
+      require_sales_invoice: Boolean(doc?.require_sales_invoice),
+      public_form_url: doc?.public_form_url || DEFAULT_FORM_CONFIG.public_form_url
     };
   }
 
@@ -61,10 +63,30 @@ function createPettyCashRouter({
   // Admin / Petty Cash updates public QR form configuration.
   router.put('/form-config', requireUser, requirePettyCashAccess, route(async (req, res) => {
     const body = req.body || {};
+    const existingConfig = await readFormConfig();
     const formTitle = validateText(body.form_title, 'Form title', 120);
     const formSubtitle = validateText(body.form_subtitle, 'Form subtitle', 300);
     const formNote = String(body.form_note ?? '').trim().slice(0, 500);
     const requireSalesInvoice = Boolean(body.require_sales_invoice);
+    let publicFormUrl = existingConfig.public_form_url;
+    if (body.public_form_url !== undefined) {
+      const rawUrl = String(body.public_form_url || '').trim();
+      if (!rawUrl) {
+        publicFormUrl = DEFAULT_FORM_CONFIG.public_form_url;
+      } else {
+        if (rawUrl.length > 300) throw badRequest('Public form URL must be 300 characters or fewer.');
+        let parsedUrl;
+        try {
+          parsedUrl = new URL(rawUrl);
+        } catch {
+          throw badRequest('Enter a valid public form URL starting with https:// or http://.');
+        }
+        if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+          throw badRequest('Public form URL must start with https:// or http://.');
+        }
+        publicFormUrl = parsedUrl.toString();
+      }
+    }
     await col.meta.updateOne(
       { _id: 'petty_cash_form_config' },
       {
@@ -73,6 +95,7 @@ function createPettyCashRouter({
           form_subtitle: formSubtitle,
           form_note: formNote,
           require_sales_invoice: requireSalesInvoice,
+          public_form_url: publicFormUrl,
           updated_at: timestamp(),
           updated_by: req.user.name
         }

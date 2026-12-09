@@ -507,6 +507,99 @@ body {
   max-width: 680px;
 }
 
+#pcQrModal .modal-box {
+  max-width: 440px;
+}
+
+.pc-qr-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #e1ebe2;
+}
+
+.pc-qr-modal-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4f6356;
+}
+
+.pc-qr-close-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid #d5e2d5;
+  background: #f7faf6;
+  color: #355345;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pc-qr-close-x:hover {
+  background: #eaf2e8;
+  border-color: #164b35;
+  color: #103c2b;
+}
+
+.pc-qr-preview-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #f8fbf8;
+  border: 1px solid #dce6dd;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+#pcQrCanvas {
+  width: 240px;
+  height: 240px;
+  display: block;
+  background: #ffffff;
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+
+.pc-qr-url-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #edf5e8;
+  border: 1px solid #cfe2ca;
+  margin-bottom: 4px;
+}
+
+.pc-qr-url-card span {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #4f6356;
+}
+
+.pc-qr-url-card code {
+  font-size: 12px;
+  font-weight: 700;
+  color: #103c2b;
+  word-break: break-all;
+}
+
+.pc-qr-modal-actions {
+  flex-wrap: wrap;
+}
+
 .pc-modal-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -684,7 +777,8 @@ body {
 /* =========================================
    PRINT SHEET (Hidden on screen)
    ========================================= */
-.print-pettycash-sheet {
+.print-pettycash-sheet,
+.print-qr-sheet {
   display: none;
 }
 
@@ -722,6 +816,107 @@ body {
     width: 100% !important;
     padding: 10mm 12mm 38mm 12mm !important;
     color: #111827 !important;
+  }
+
+  body.printing-qr .print-pettycash-sheet {
+    display: none !important;
+  }
+
+  body.printing-qr .print-qr-sheet {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 92vh !important;
+    width: 100% !important;
+    padding: 18mm 14mm !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .print-qr-card {
+    width: 100%;
+    max-width: 145mm;
+    border: 2px solid #164b35;
+    border-top: 6px solid #9bc503;
+    border-radius: 14px;
+    padding: 14mm 12mm;
+    text-align: center;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-qr-agency {
+    font-size: 9.5pt;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #374151;
+    letter-spacing: 0.04em;
+  }
+
+  .print-qr-nia {
+    font-size: 11pt;
+    font-weight: 800;
+    color: #103c2b;
+    margin: 3px 0 12px;
+  }
+
+  .print-qr-title {
+    font-size: 16pt;
+    font-weight: 800;
+    color: #103c2b;
+    margin-bottom: 4px;
+  }
+
+  .print-qr-sub {
+    font-size: 10.5pt;
+    color: #374151;
+    margin-bottom: 14px;
+  }
+
+  .print-qr-frame {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff !important;
+    margin-bottom: 14px;
+  }
+
+  .print-qr-frame img {
+    display: block !important;
+    width: 78mm !important;
+    height: 78mm !important;
+    image-rendering: pixelated;
+  }
+
+  .print-qr-url-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #edf5e8 !important;
+    border: 1px solid #cfe2ca;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-qr-url-box span {
+    font-size: 8.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #4f6356;
+  }
+
+  .print-qr-url-box code {
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #103c2b;
+    word-break: break-all;
   }
 
   .print-pettycash-sheet table {

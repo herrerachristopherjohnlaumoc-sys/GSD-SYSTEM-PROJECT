@@ -137,11 +137,12 @@
         <div class="pc-qr-box">
           <div class="pc-qr-meta">
             <span>Employee Public Form Link (for QR Code)</span>
-            <code id="pcPublicLink">-</code>
+            <code id="pcPublicLink">https://gsd-inventory.onrender.com/request.html</code>
           </div>
           <button type="button" class="pc-btn pc-btn-outline" id="copyPublicLinkBtn">Copy Link</button>
+          <button type="button" class="pc-btn pc-btn-outline" id="viewQrBtn">View QR</button>
           <button type="button" class="pc-btn pc-btn-outline" id="editFormConfigBtn">Edit Form</button>
-          <a href="request.html" target="_blank" rel="noopener" class="pc-btn pc-btn-primary">Open Form</a>
+          <a href="https://gsd-inventory.onrender.com/request.html" id="openPublicFormLink" target="_blank" rel="noopener" class="pc-btn pc-btn-primary">Open Form</a>
         </div>
       </div>
 
@@ -276,6 +277,10 @@
           <label for="pcCfgNote">Reminder Note Banner (Optional)</label>
           <textarea id="pcCfgNote" rows="2" maxlength="500" placeholder="Shown in a highlight box at the top of the public form..."></textarea>
         </div>
+        <div class="modal-field">
+          <label for="pcCfgFormUrl">Public Form Link (for QR Code)</label>
+          <input type="url" id="pcCfgFormUrl" maxlength="300" placeholder="https://gsd-inventory.onrender.com/request.html" required />
+        </div>
         <label class="pc-checkbox-row">
           <input type="checkbox" id="pcCfgRequireSi" />
           <span>Require Sales Invoice # before employees can submit</span>
@@ -350,6 +355,51 @@
           <button type="submit" class="btn-save">Confirm Return</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- PUBLIC FORM QR CODE MODAL -->
+  <div class="modal-backdrop" id="pcQrModal">
+    <div class="modal-box pc-qr-modal-box" role="dialog" aria-modal="true" aria-labelledby="pcQrModalTitle">
+      <div class="pc-qr-modal-head">
+        <div>
+          <h3 class="modal-title" id="pcQrModalTitle" style="margin-bottom:2px;">Public Form QR Code</h3>
+          <p class="pc-qr-modal-label">General Service &mdash; Petty Cash Voucher Form</p>
+        </div>
+        <button type="button" class="pc-qr-close-x" id="closePcQrXBtn" aria-label="Close QR modal">&times;</button>
+      </div>
+
+      <div class="pc-qr-preview-wrap">
+        <canvas id="pcQrCanvas" aria-label="QR code for General Service Petty Cash Voucher Form"></canvas>
+      </div>
+
+      <div class="pc-qr-url-card">
+        <span>Scan to open form</span>
+        <code id="pcQrUrlText">https://gsd-inventory.onrender.com/request.html</code>
+      </div>
+
+      <div class="modal-actions pc-qr-modal-actions">
+        <button type="button" class="btn-cancel" id="closePcQrBtn">Close</button>
+        <button type="button" class="pc-btn pc-btn-outline" id="pcQrDownloadBtn">Download</button>
+        <button type="button" class="btn-save" id="pcQrPrintBtn">Print</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT-ONLY QR CODE POSTER -->
+  <div class="print-qr-sheet" id="printQrSheet">
+    <div class="print-qr-card">
+      <div class="print-qr-agency">Republic of the Philippines &bull; Office of the President</div>
+      <div class="print-qr-nia nia-trajan">NATIONAL IRRIGATION ADMINISTRATION &bull; CENTRAL OFFICE</div>
+      <div class="print-qr-title">General Service &mdash; Petty Cash Voucher Form</div>
+      <p class="print-qr-sub">Scan the QR code with your phone camera to submit a Petty Cash Voucher online.</p>
+      <div class="print-qr-frame">
+        <img id="printQrImg" alt="QR Code for General Service Petty Cash Voucher Form" />
+      </div>
+      <div class="print-qr-url-box">
+        <span>Direct Form Link</span>
+        <code id="printQrUrl">https://gsd-inventory.onrender.com/request.html</code>
+      </div>
     </div>
   </div>
 
@@ -466,6 +516,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="jscript/app.js" defer></script>
+  <script src="js/qrcode.js" defer></script>
   <script src="js/pettycash.js" defer></script>
 </body>
 </html>
