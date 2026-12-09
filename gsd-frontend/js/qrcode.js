@@ -361,7 +361,7 @@
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, dim, dim);
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#000000';
     for (let r = 0; r < count; r += 1) {
       for (let c = 0; c < count; c += 1) {
         if (matrix[r][c]) {
@@ -372,10 +372,43 @@
     return canvas;
   };
 
+  const renderToSvg = (svg, text, quietModules = 4) => {
+    const matrix = encodeBytes(text);
+    const count = matrix.length;
+    const total = count + quietModules * 2;
+    const parts = [];
+    for (let r = 0; r < count; r += 1) {
+      let c = 0;
+      while (c < count) {
+        if (!matrix[r][c]) {
+          c += 1;
+          continue;
+        }
+        const start = c;
+        while (c < count && matrix[r][c]) c += 1;
+        parts.push(`M${start + quietModules},${r + quietModules}h${c - start}v1h-${c - start}z`);
+      }
+    }
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const bg = svg.ownerDocument.createElementNS(SVG_NS, 'rect');
+    bg.setAttribute('x', '0');
+    bg.setAttribute('y', '0');
+    bg.setAttribute('width', String(total));
+    bg.setAttribute('height', String(total));
+    bg.setAttribute('fill', '#ffffff');
+    const path = svg.ownerDocument.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', parts.join(''));
+    path.setAttribute('fill', '#000000');
+    svg.setAttribute('viewBox', `0 0 ${total} ${total}`);
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.replaceChildren(bg, path);
+    return svg;
+  };
+
   if (typeof window !== 'undefined') {
-    window.gsdQrCode = { encodeBytes, renderToCanvas };
+    window.gsdQrCode = { encodeBytes, renderToCanvas, renderToSvg };
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { encodeBytes, renderToCanvas };
+    module.exports = { encodeBytes, renderToCanvas, renderToSvg };
   }
 })();

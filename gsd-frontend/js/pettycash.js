@@ -28,7 +28,7 @@
   const qrUrlText = document.getElementById('pcQrUrlText');
   const qrDownloadBtn = document.getElementById('pcQrDownloadBtn');
   const qrPrintBtn = document.getElementById('pcQrPrintBtn');
-  const printQrImg = document.getElementById('printQrImg');
+  const printQrSvg = document.getElementById('printQrSvg');
   const printQrUrl = document.getElementById('printQrUrl');
 
   const editDetailsModal = document.getElementById('pcEditDetailsModal');
@@ -62,6 +62,9 @@
     if (qrCanvas && window.gsdQrCode?.renderToCanvas) {
       window.gsdQrCode.renderToCanvas(qrCanvas, publicUrl, 512, 4);
     }
+    if (printQrSvg && window.gsdQrCode?.renderToSvg) {
+      window.gsdQrCode.renderToSvg(printQrSvg, publicUrl, 4);
+    }
   };
 
   const applyPublicUrl = nextUrl => {
@@ -69,9 +72,7 @@
     publicUrl = clean || DEFAULT_PUBLIC_FORM_URL;
     if (linkEl) linkEl.textContent = publicUrl;
     if (openFormLinkEl) openFormLinkEl.href = publicUrl;
-    if (qrModal?.classList.contains('open')) {
-      renderQrPreview();
-    }
+    renderQrPreview();
   };
   applyPublicUrl(DEFAULT_PUBLIC_FORM_URL);
 
@@ -128,14 +129,18 @@
   qrPrintBtn?.addEventListener('click', () => {
     try {
       renderQrPreview();
-      if (qrCanvas && printQrImg) {
-        printQrImg.src = qrCanvas.toDataURL('image/png');
-      }
       document.body.classList.add('printing-qr');
-      window.print();
+      requestAnimationFrame(() => window.print());
     } catch (error) {
       document.body.classList.remove('printing-qr');
       gsdToast(error.message || 'Unable to print QR code.', true);
+    }
+  });
+
+  window.addEventListener('beforeprint', () => {
+    if (qrModal?.classList.contains('open')) {
+      renderQrPreview();
+      document.body.classList.add('printing-qr');
     }
   });
 

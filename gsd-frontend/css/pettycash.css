@@ -885,11 +885,15 @@ body {
     margin-bottom: 14px;
   }
 
-  .print-qr-frame img {
+  .print-qr-frame img,
+  .print-qr-frame svg {
     display: block !important;
+    visibility: visible !important;
     width: 78mm !important;
     height: 78mm !important;
     image-rendering: pixelated;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .print-qr-url-box {
