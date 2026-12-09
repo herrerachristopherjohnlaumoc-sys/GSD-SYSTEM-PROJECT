@@ -107,6 +107,23 @@ h3,
   gap: 5px;
 }
 
+.nav-section {
+  padding: 14px 13px 4px;
+  color: #5b7265;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  list-style: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.nav-section:first-child {
+  padding-top: 2px;
+}
+
 .nav-item a {
   position: relative;
   min-height: 43px;
@@ -1369,6 +1386,10 @@ button:focus-visible {
     flex: 0 0 auto;
   }
 
+  .nav-section {
+    display: none;
+  }
+
   .nav-item a {
     min-height: 39px;
     padding: 9px 11px;
@@ -1862,6 +1883,8 @@ button:focus-visible {
 }
 
 @media print {
+  .sidebar,
+  .logout-btn,
   .gsd-pagination,
   .toast,
   .toast-banner,

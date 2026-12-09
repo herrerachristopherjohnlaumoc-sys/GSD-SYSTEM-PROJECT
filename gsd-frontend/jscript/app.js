@@ -241,6 +241,15 @@ function gsdSetUser(user) {
       link.closest('.nav-item')?.remove();
     });
   }
+  // Hide any category section header that has no visible nav items underneath it
+  document.querySelectorAll('.nav-section[data-nav-section]').forEach(section => {
+    const group = section.dataset.navSection;
+    const navList = section.closest('.nav-list');
+    const hasVisibleItems = navList?.querySelector(`.nav-item[data-nav-group="${group}"]`);
+    if (!hasVisibleItems) {
+      section.remove();
+    }
+  });
 }
 
 function gsdBindLogout() {
