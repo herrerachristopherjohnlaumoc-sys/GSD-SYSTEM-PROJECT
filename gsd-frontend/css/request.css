@@ -423,3 +423,137 @@ body {
     gap: 0;
   }
 }
+
+/* Dark mode support for public Petty Cash form */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background: #0f1714;
+  color: #e4efe8;
+}
+
+html.dark .req-topbar {
+  background: linear-gradient(105deg, #0b261b, #143f2d 75%, #194d37);
+}
+
+html.dark .req-card {
+  background: #16211d;
+  border-color: #2a3d34;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+
+html.dark .req-pill {
+  background: #1e3127;
+  color: #cfe4b8;
+}
+
+html.dark .req-card-head h1,
+html.dark .req-items-head h2,
+html.dark .req-success-card h2,
+html.dark .req-ref-box strong,
+html.dark .req-summary-list dd {
+  color: #eef7f1;
+}
+
+html.dark .req-card-head p,
+html.dark .req-items-head small,
+html.dark .req-success-sub,
+html.dark .req-summary-list dt {
+  color: #9cb3a6;
+}
+
+html.dark .req-field label,
+html.dark .req-ref-box span {
+  color: #a9c0b3;
+}
+
+html.dark .req-field input,
+html.dark .req-field select,
+html.dark .req-field textarea {
+  background: #121c18;
+  border-color: #30453b;
+  color: #e6f1ea;
+}
+
+html.dark .req-field input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(0.84) hue-rotate(15deg);
+}
+
+html.dark .req-field input.req-readonly-no {
+  background: #1b2e25;
+  border-color: #355d47;
+  color: #c8f09c;
+}
+
+html.dark .req-note-banner {
+  background: #1b2d25;
+  color: #dcebe2;
+}
+
+html.dark .req-items-block,
+html.dark .req-ref-box {
+  background: #1a2722;
+  border-color: #2b3e35;
+}
+
+html.dark .req-item-row,
+html.dark .req-totals-box,
+html.dark .req-summary-list {
+  background: #141f1b;
+  border-color: #2a3d34;
+}
+
+html.dark .req-summary-list div {
+  border-bottom-color: #24352d;
+}
+
+html.dark .req-item-index,
+html.dark .req-line-total {
+  color: #a9c0b3;
+}
+
+html.dark .req-line-total strong,
+html.dark .req-total-row strong {
+  color: #c8f09c;
+}
+
+html.dark .req-error {
+  background: #2f191b;
+  border-color: #693035;
+  color: #fca5a5;
+}
+
+html.dark .req-success-icon {
+  background: #183626;
+  color: #6ee7b7;
+}
+
+@media print {
+  html,
+  html.dark,
+  html[data-theme='dark'],
+  body,
+  html.dark body {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .req-topbar {
+    display: none !important;
+  }
+
+  html.dark .req-card,
+  html.dark .req-items-block,
+  html.dark .req-item-row,
+  html.dark .req-totals-box,
+  html.dark .req-ref-box,
+  html.dark .req-summary-list {
+    background: #ffffff !important;
+    border-color: #374151 !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+}

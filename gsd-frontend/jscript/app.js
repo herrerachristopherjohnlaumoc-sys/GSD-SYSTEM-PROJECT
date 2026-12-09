@@ -252,6 +252,100 @@ function gsdSetUser(user) {
   });
 }
 
+function gsdGetTheme() {
+  try {
+    return localStorage.getItem('gsd_theme') === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function gsdApplyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  if (isDark) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  try {
+    localStorage.setItem('gsd_theme', isDark ? 'dark' : 'light');
+  } catch {
+    // Ignore storage errors
+  }
+  const toggle = document.getElementById('darkModeToggle');
+  if (toggle) toggle.checked = isDark;
+  const badge = document.getElementById('darkModeStatusBadge');
+  if (badge) badge.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+}
+
+function gsdBindSidebarClock() {
+  const sidebar = document.querySelector('.sidebar');
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (!sidebar || !logoutBtn) return;
+
+  let bottomWrap = sidebar.querySelector('.sidebar-bottom');
+  if (!bottomWrap) {
+    bottomWrap = document.createElement('div');
+    bottomWrap.className = 'sidebar-bottom';
+    logoutBtn.parentNode.insertBefore(bottomWrap, logoutBtn);
+    bottomWrap.appendChild(logoutBtn);
+  }
+
+  let clock = document.getElementById('gsdSidebarClock');
+  if (!clock) {
+    clock = document.createElement('div');
+    clock.id = 'gsdSidebarClock';
+    clock.className = 'sidebar-clock';
+    clock.setAttribute('aria-label', 'Current local time and date');
+    clock.innerHTML =
+      '<div class="sidebar-clock-head"><span class="sidebar-clock-dot" aria-hidden="true"></span><span>System Time</span></div>' +
+      '<div class="sidebar-clock-time" id="gsdSidebarClockTime">--:--:-- --</div>' +
+      '<div class="sidebar-clock-date" id="gsdSidebarClockDate">---</div>';
+    bottomWrap.insertBefore(clock, logoutBtn);
+  }
+
+  const timeEl = document.getElementById('gsdSidebarClockTime');
+  const dateEl = document.getElementById('gsdSidebarClockDate');
+  const updateClock = () => {
+    const now = new Date();
+    if (timeEl) {
+      timeEl.textContent = now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+    }
+    if (dateEl) {
+      const weekday = now.toLocaleDateString('en-US', { weekday: 'short' });
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      dateEl.textContent = `${weekday}, ${mm}/${dd}/${yyyy}`;
+    }
+  };
+
+  if (window.__gsdClockInterval) {
+    clearInterval(window.__gsdClockInterval);
+    window.__gsdClockInterval = null;
+  }
+  updateClock();
+  window.__gsdClockInterval = setInterval(updateClock, 1000);
+
+  if (!window.__gsdClockCleanupBound) {
+    const cleanup = () => {
+      if (window.__gsdClockInterval) {
+        clearInterval(window.__gsdClockInterval);
+        window.__gsdClockInterval = null;
+      }
+    };
+    window.addEventListener('pagehide', cleanup);
+    window.addEventListener('beforeunload', cleanup);
+    window.__gsdClockCleanupBound = true;
+  }
+}
+
 function gsdBindLogout() {
   document.getElementById('logoutBtn')?.addEventListener('click', async () => {
     const confirmed = await gsdShowDialog({
@@ -320,8 +414,15 @@ async function gsdInitialize() {
   }
   if (user && !user.must_change_password) {
     gsdSetUser(user);
+    gsdBindSidebarClock();
     gsdBindLogout();
   }
+  gsdApplyTheme(gsdGetTheme());
+  window.addEventListener('storage', event => {
+    if (event.key === 'gsd_theme') {
+      gsdApplyTheme(event.newValue === 'dark' ? 'dark' : 'light');
+    }
+  });
 
   if (page === 'index.html') gsdLoginPage(user?.must_change_password ? user : null);
   if (page === 'inventory.html') await gsdInventoryPage();
@@ -1778,6 +1879,15 @@ async function gsdHistoryPage() {
 }
 
 async function gsdSettingsPage() {
+  const darkModeToggle = document.getElementById('darkModeToggle');
+  if (darkModeToggle) {
+    gsdApplyTheme(gsdGetTheme());
+    darkModeToggle.addEventListener('change', () => {
+      const nextTheme = darkModeToggle.checked ? 'dark' : 'light';
+      gsdApplyTheme(nextTheme);
+      gsdToast(nextTheme === 'dark' ? 'Dark Mode enabled across all modules.' : 'Light Mode enabled across all modules.');
+    });
+  }
   const modal = document.getElementById('wipeModal');
   const thresholdInput = document.getElementById('defaultThresholdInput');
   const saveThresholdBtn = document.getElementById('saveDefaultThresholdBtn');

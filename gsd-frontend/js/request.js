@@ -188,6 +188,14 @@
     updateNextNumberPreview();
   };
 
+  window.addEventListener('storage', event => {
+    if (event.key !== 'gsd_theme') return;
+    const isDark = event.newValue === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+  });
+
   resetForm();
   loadFormConfig();
 

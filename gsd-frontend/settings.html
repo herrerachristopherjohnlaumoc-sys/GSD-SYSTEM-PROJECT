@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>System Settings — General Service</title>
+  <script>try{if(localStorage.getItem('gsd_theme')==='dark'){document.documentElement.classList.add('dark');document.documentElement.setAttribute('data-theme','dark');}}catch(e){}</script>
   <style>
     /* =========================================
        RESET & BASE STYLES
@@ -546,6 +547,97 @@
       }
     }
 
+    /* =========================================
+       APPEARANCE / DARK MODE TOGGLE
+       ========================================= */
+    .theme-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background-color: #f7faf6;
+      border: 1px solid #dce6dd;
+    }
+
+    .theme-toggle-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .theme-toggle-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #162418;
+    }
+
+    .theme-toggle-hint {
+      font-size: 12px;
+      color: #5a665f;
+    }
+
+    .theme-toggle-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .theme-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 48px;
+      height: 26px;
+      cursor: pointer;
+    }
+
+    .theme-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .theme-switch-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background-color: #c4d3c7;
+      border: 1px solid #aebfb2;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .theme-switch-slider::before {
+      content: '';
+      position: absolute;
+      left: 3px;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transform: translateY(-50%);
+      transition: transform 0.2s ease;
+    }
+
+    .theme-switch input:checked + .theme-switch-slider {
+      background-color: #164b35;
+      border-color: #9bc503;
+    }
+
+    .theme-switch input:checked + .theme-switch-slider::before {
+      transform: translate(22px, -50%);
+    }
+
+    .theme-switch input:focus-visible + .theme-switch-slider {
+      outline: 3px solid rgba(155, 197, 3, 0.6);
+      outline-offset: 2px;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -729,6 +821,33 @@
           </svg>
         </button>
       </div>
+
+      <!-- APPEARANCE / THEME CARD -->
+      <section class="settings-card">
+        <div class="section-title-row">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <h2 class="section-title">Appearance &amp; Theme</h2>
+        </div>
+        <p class="section-desc">
+          Switch between Light Mode and Dark Mode across all GSD modules. Your preference is saved on this browser and printouts always stay on crisp white paper.
+        </p>
+
+        <div class="theme-toggle-row">
+          <div class="theme-toggle-meta">
+            <span class="theme-toggle-title">Dark Mode</span>
+            <span class="theme-toggle-hint">Deep slate &amp; muted forest palette across tables, forms, modals, and sidebar</span>
+          </div>
+          <div class="theme-toggle-controls">
+            <span class="scope-pill" id="darkModeStatusBadge">Light Mode</span>
+            <label class="theme-switch" aria-label="Toggle Dark Mode">
+              <input type="checkbox" id="darkModeToggle" />
+              <span class="theme-switch-slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
 
       <!-- INVENTORY THRESHOLD CARD -->
       <section class="settings-card">
