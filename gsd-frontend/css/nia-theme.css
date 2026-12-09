@@ -110,19 +110,19 @@ h3,
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 12px 14px;
+  padding: 22px 15px 18px;
   background: #eaf2e8;
   border-right: 1px solid #d5e2d5;
 }
 
 .nav-list {
-  gap: 2px;
+  gap: 5px;
 }
 
 .nav-section {
-  padding: 8px 12px 2px;
+  padding: 14px 13px 4px;
   color: #5b7265;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.2;
@@ -133,13 +133,13 @@ h3,
 }
 
 .nav-section:first-child {
-  padding-top: 0;
+  padding-top: 2px;
 }
 
 .nav-item a {
   position: relative;
-  min-height: 35px;
-  padding: 7px 12px;
+  min-height: 43px;
+  padding: 10px 13px;
   border-radius: 7px;
   color: #355345;
   font-size: 13px;
@@ -161,9 +161,9 @@ h3,
 
 .nav-item.active a::before {
   position: absolute;
-  top: 7px;
-  bottom: 7px;
-  left: -12px;
+  top: 9px;
+  bottom: 9px;
+  left: -13px;
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--nia-leaf);
@@ -171,15 +171,14 @@ h3,
 }
 
 .nav-icon {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
 }
 
 .logout-btn {
   flex-shrink: 0;
-  min-height: 36px;
-  padding: 8px 12px;
-  margin-top: 12px;
+  min-height: 42px;
+  margin-top: 16px;
   border: 1px solid #ebc8c2;
   border-radius: 7px;
   background: #fff8f6;
@@ -191,9 +190,9 @@ h3,
 .sidebar-bottom {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 14px;
   flex-shrink: 0;
 }
 
@@ -204,51 +203,36 @@ h3,
 
 .sidebar-clock {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 7px 10px;
-  border-radius: 8px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 7px;
   border: 1px solid #cdddc9;
   background: rgba(255, 255, 255, 0.72);
   color: #163b2a;
-  font-variant-numeric: tabular-nums;
   user-select: none;
 }
 
-.sidebar-clock-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #5b7265;
-}
-
-.sidebar-clock-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #2f855a;
-  box-shadow: 0 0 0 3px rgba(47, 133, 90, 0.16);
+.sidebar-clock-icon {
+  width: 15px;
+  height: 15px;
+  stroke: #355345;
+  fill: none;
+  stroke-width: 2;
   flex-shrink: 0;
 }
 
 .sidebar-clock-time {
-  font-family: 'Manrope', 'DM Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 800;
+  font-family: 'Cascadia Mono', 'Fira Code', Consolas, 'Courier New', monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.2;
+  white-space: nowrap;
   color: var(--nia-forest-deep);
-}
-
-.sidebar-clock-date {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #4f6659;
-  line-height: 1.2;
 }
 
 .logout-btn:hover {
@@ -1526,24 +1510,12 @@ button:focus-visible {
   .sidebar-clock {
     flex: 1;
     min-width: 0;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: center;
     padding: 7px 11px;
   }
 
-  .sidebar-clock-head {
-    display: none;
-  }
-
   .sidebar-clock-time {
-    font-size: 13px;
-  }
-
-  .sidebar-clock-date {
-    font-size: 10.5px;
-    white-space: nowrap;
+    font-size: 12.5px;
   }
 }
 
@@ -2241,21 +2213,12 @@ html.dark .sidebar-clock {
   color: #e4efe8;
 }
 
-html.dark .sidebar-clock-head {
-  color: #8ea799;
-}
-
-html.dark .sidebar-clock-dot {
-  background: #6ee7b7;
-  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.16);
+html.dark .sidebar-clock-icon {
+  stroke: #9eb5a8;
 }
 
 html.dark .sidebar-clock-time {
   color: #eef6f1;
-}
-
-html.dark .sidebar-clock-date {
-  color: #a3b9ad;
 }
 
 html.dark .logout-btn {

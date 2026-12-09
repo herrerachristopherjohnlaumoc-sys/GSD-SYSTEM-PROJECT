@@ -297,33 +297,26 @@ function gsdBindSidebarClock() {
     clock = document.createElement('div');
     clock.id = 'gsdSidebarClock';
     clock.className = 'sidebar-clock';
-    clock.setAttribute('aria-label', 'Current local time and date');
+    clock.setAttribute('aria-label', 'Current local time');
     clock.innerHTML =
-      '<div class="sidebar-clock-head"><span class="sidebar-clock-dot" aria-hidden="true"></span><span>System Time</span></div>' +
-      '<div class="sidebar-clock-time" id="gsdSidebarClockTime">--:--:-- --</div>' +
-      '<div class="sidebar-clock-date" id="gsdSidebarClockDate">---</div>';
+      '<svg class="sidebar-clock-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="9"></circle>' +
+        '<polyline points="12 7 12 12 15 14"></polyline>' +
+      '</svg>' +
+      '<span class="sidebar-clock-time" id="gsdSidebarClockTime">--:--:-- --</span>';
     bottomWrap.insertBefore(clock, logoutBtn);
   }
 
   const timeEl = document.getElementById('gsdSidebarClockTime');
-  const dateEl = document.getElementById('gsdSidebarClockDate');
   const updateClock = () => {
+    if (!timeEl) return;
     const now = new Date();
-    if (timeEl) {
-      timeEl.textContent = now.toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      });
-    }
-    if (dateEl) {
-      const weekday = now.toLocaleDateString('en-US', { weekday: 'short' });
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const dd = String(now.getDate()).padStart(2, '0');
-      const yyyy = now.getFullYear();
-      dateEl.textContent = `${weekday}, ${mm}/${dd}/${yyyy}`;
-    }
+    timeEl.textContent = now.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
   };
 
   if (window.__gsdClockInterval) {
