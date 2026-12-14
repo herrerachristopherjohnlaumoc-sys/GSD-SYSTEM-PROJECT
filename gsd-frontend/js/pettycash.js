@@ -36,6 +36,7 @@
   const detailsUnitSelect = document.getElementById('pcDetailsUnit');
   const detailsRequestorSelect = document.getElementById('pcDetailsRequestor');
   const detailsDateInput = document.getElementById('pcDetailsDate');
+  const detailsStatusSelect = document.getElementById('pcDetailsStatus');
   const detailsSlotsContainer = document.getElementById('pcDetailsSlots');
   const detailsItemsHint = document.getElementById('pcDetailsItemsHint');
 
@@ -199,50 +200,85 @@
       countBadge.textContent = `${visible.length} ${visible.length === 1 ? 'voucher' : 'vouchers'}`;
     }
     if (!visible.length) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#5a6d62;">No petty cash vouchers found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:28px;color:#5a6d62;">No petty cash vouchers found.</td></tr>';
       return;
     }
+
+    const checkIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    const editIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+    const printIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>';
+    const trashIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
+
     tbody.innerHTML = visible.map(req => {
       const variance = paymentVarianceInfo(req);
       const canConfirmReturn = !req.replenished && req.status !== 'Cancelled';
       const unitLabel = req.unit || REQUESTOR_TO_UNIT[String(req.requestor || '').toUpperCase()] || '';
+      const totalAmt = roundMoney(req.total_amount);
+      const paidAmt = roundMoney(req.payment_received);
+      const returnedAmt = roundMoney(req.returned_cash || 0);
+      const diffAmt = roundMoney(paidAmt - totalAmt);
+      const isExactReturnedChange = diffAmt > 0 && returnedAmt > 0 && Math.abs(diffAmt - returnedAmt) < 0.01;
+
+      const cashLines = [];
+      cashLines.push(`<div class="pc-cash-line">Received: ${formatPeso(paidAmt)}</div>`);
+      if (isExactReturnedChange) {
+        cashLines.push(`<div class="pc-cash-line pc-paid-change">Change: ${formatPeso(diffAmt)} (Returned)</div>`);
+      } else {
+        if (variance) {
+          cashLines.push(`<div class="pc-cash-line ${variance.cls}">${gsdEscape(variance.label)}</div>`);
+        }
+        if (returnedAmt > 0 || !variance) {
+          cashLines.push(`<div class="pc-cash-line">Returned: ${formatPeso(returnedAmt)}</div>`);
+        }
+      }
+
+      const primaryAction = canConfirmReturn
+        ? `<button type="button" class="pc-act-btn confirm-return" data-action="return" data-id="${req.id}" title="Confirm Return">${checkIcon}<span>Confirm Return</span></button>`
+        : (req.replenished
+            ? `<span class="pc-act-btn pc-act-completed" title="Voucher replenished">${checkIcon}<span>Completed</span></span>`
+            : `<span class="pc-act-btn pc-act-cancelled">Cancelled</span>`);
+
       return `
       <tr>
-        <td>${formatUsDate(req.request_date)}</td>
         <td>
-          <div>
-            ${unitLabel ? `<span class="pc-unit-pill">${gsdEscape(unitLabel)}</span>` : ''}
-            <strong>${gsdEscape(req.requestor)}</strong>
-          </div>
+          <div class="pc-cell-date">${formatUsDate(req.request_date)}</div>
           <div class="pc-req-no">${gsdEscape(req.request_no)}</div>
+          <div class="pc-unit-row">
+            ${unitLabel ? `<span class="pc-unit-pill">${gsdEscape(unitLabel)}</span>` : ''}
+            <strong class="pc-requestor-name">${gsdEscape(req.requestor)}</strong>
+          </div>
         </td>
-        <td><strong>${gsdEscape(req.supplier)}</strong></td>
         <td>
-          <div class="pc-purpose-si">
-            <span>${gsdEscape(req.purpose)}</span>
+          <div class="pc-supplier-name">${gsdEscape(req.supplier)}</div>
+          <div class="pc-purpose-text">${gsdEscape(req.purpose)}</div>
+          <div class="pc-purpose-meta">
             <span class="pc-si-badge">SI #: ${gsdEscape(req.sales_invoice_no || '-')}</span>
           </div>
-          ${req.notes ? `<div style="margin-top:4px;"><small style="color:#164b35;font-weight:600;">Note: ${gsdEscape(req.notes)}</small></div>` : ''}
+          ${req.notes ? `<div class="pc-note-line">Note: ${gsdEscape(req.notes)}</div>` : ''}
         </td>
         <td>
           <ul class="pc-items-summary">
-            ${(req.items || []).map(item => `<li>${gsdEscape(item.particulars)} (${gsdFormatNumber(item.qty)} &times; ${formatPeso(item.amount)})</li>`).join('')}
+            ${(req.items || []).map(item => `<li><span>${gsdEscape(item.particulars)}</span> <span class="pc-item-qty">(${gsdFormatNumber(item.qty)} &times; ${formatPeso(item.amount)})</span></li>`).join('')}
           </ul>
         </td>
-        <td><strong>${formatPeso(req.total_amount)}</strong></td>
         <td>
-          <span>${formatPeso(req.payment_received)}</span>
-          <small class="pc-paid-note" style="color:#4f6356;">Returned Cash: ${formatPeso(req.returned_cash || 0)}</small>
-          ${variance ? `<small class="pc-paid-note ${variance.cls}">${gsdEscape(variance.label)}</small>` : ''}
+          <div class="pc-amount-total">${formatPeso(req.total_amount)}</div>
+          <div class="pc-cash-details">${cashLines.join('')}</div>
         </td>
-        <td><span class="pc-status-badge ${statusClass(req.status)}">${gsdEscape(req.status)}</span></td>
+        <td>
+          <span class="pc-status-badge ${statusClass(req.status)}">
+            <span class="pc-status-dot" aria-hidden="true"></span>
+            <span>${gsdEscape(req.status)}</span>
+          </span>
+        </td>
         <td>
           <div class="pc-actions">
-            <button type="button" class="pc-act-btn" data-action="edit-details" data-id="${req.id}">Edit</button>
-            <button type="button" class="pc-act-btn" data-action="edit" data-id="${req.id}">Update</button>
-            ${canConfirmReturn ? `<button type="button" class="pc-act-btn confirm-return" data-action="return" data-id="${req.id}">Confirm Return</button>` : ''}
-            <button type="button" class="pc-act-btn" data-action="print" data-id="${req.id}">Print</button>
-            <button type="button" class="pc-act-btn danger" data-action="delete" data-id="${req.id}">Delete</button>
+            ${primaryAction}
+            <div class="pc-act-icons">
+              <button type="button" class="pc-act-icon" data-action="edit-details" data-id="${req.id}" title="Edit Voucher" aria-label="Edit Voucher">${editIcon}</button>
+              <button type="button" class="pc-act-icon" data-action="print" data-id="${req.id}" title="Print Voucher" aria-label="Print Voucher">${printIcon}</button>
+              <button type="button" class="pc-act-icon danger" data-action="delete" data-id="${req.id}" title="Delete Voucher" aria-label="Delete Voucher">${trashIcon}</button>
+            </div>
           </div>
         </td>
       </tr>`;
@@ -402,6 +438,12 @@
       document.getElementById('pcDetailsPurpose').value = req.purpose || '';
       document.getElementById('pcDetailsPayment').value = req.payment_received ?? 0;
       document.getElementById('pcDetailsReturnedCash').value = req.returned_cash ?? 0;
+      const detReplenishedOpt = detailsStatusSelect?.querySelector('option[value="Replenished"]');
+      if (detReplenishedOpt) detReplenishedOpt.hidden = !req.replenished;
+      if (detailsStatusSelect) {
+        detailsStatusSelect.value = req.replenished ? 'Replenished' : req.status;
+        detailsStatusSelect.disabled = Boolean(req.replenished);
+      }
       document.getElementById('pcDetailsNotes').value = req.notes || '';
       renderDetailsSlots(req);
       editDetailsModal?.classList.add('open');
@@ -518,6 +560,7 @@
       purpose: document.getElementById('pcDetailsPurpose').value.trim(),
       payment_received: payment,
       returned_cash: returnedCash,
+      status: req?.replenished ? 'Replenished' : detailsStatusSelect?.value,
       notes: document.getElementById('pcDetailsNotes').value.trim()
     };
 

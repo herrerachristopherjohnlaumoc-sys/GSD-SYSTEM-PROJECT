@@ -167,13 +167,10 @@
           <table class="pc-table">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Requestor &amp; Request No.</th>
-                <th>Supplier</th>
-                <th>Purpose &amp; Sales Invoice #</th>
+                <th>Date &amp; Voucher</th>
+                <th>Supplier &amp; Purpose</th>
                 <th>Items</th>
-                <th>Total</th>
-                <th>Payment Received</th>
+                <th>Amount &amp; Cash</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -249,9 +246,21 @@
             <input type="number" id="pcDetailsReturnedCash" min="0" step="0.01" required />
           </div>
         </div>
-        <div class="modal-field">
-          <label for="pcDetailsNotes">Internal Notes</label>
-          <input type="text" id="pcDetailsNotes" maxlength="500" placeholder="Optional remarks..." />
+        <div class="pc-modal-grid-2">
+          <div class="modal-field">
+            <label for="pcDetailsStatus">Status</label>
+            <select id="pcDetailsStatus" required>
+              <option value="Pending">Pending</option>
+              <option value="Cash Released">Cash Released</option>
+              <option value="Returned">Returned</option>
+              <option value="Replenished" hidden disabled>Replenished (Stock Recorded)</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="modal-field">
+            <label for="pcDetailsNotes">Internal Notes</label>
+            <input type="text" id="pcDetailsNotes" maxlength="500" placeholder="Optional remarks..." />
+          </div>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-cancel" id="cancelPcDetailsBtn">Cancel</button>

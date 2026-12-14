@@ -239,6 +239,19 @@ function createPettyCashRouter({
       changes.total_amount = roundMoney(items.reduce((sum, item) => sum + item.line_total, 0));
     }
 
+    if (body.status !== undefined) {
+      if (!PETTY_CASH_STATUSES.includes(body.status)) {
+        throw badRequest('Invalid petty cash voucher status.');
+      }
+      if (existing.replenished && body.status !== 'Replenished') {
+        throw badRequest('Replenished vouchers keep their status; update payment, returned cash, or notes instead.');
+      }
+      changes.status = body.status;
+      if (body.status === 'Returned' && !existing.returned_at) {
+        changes.returned_at = timestamp();
+      }
+    }
+
     await col.pettyCash.updateOne({ id }, { $set: changes });
     const updated = await col.pettyCash.findOne({ id }, noId);
     res.json({ request: updated });
